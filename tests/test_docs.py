@@ -26,12 +26,36 @@ class DocsChecks(unittest.TestCase):
         self.write("reference.html", PIN)
         self.write("lab.js", PIN)
         self.write("architecture.html", '<script src="evidence.js"></script>')
+        verify(self.docs, PIN, write=True)
 
     def write(self, name, text):
         (self.docs / name).write_text(text, encoding="utf-8")
 
     def test_valid_graph(self):
         self.assertGreater(verify(self.docs, PIN), 0)
+
+    def test_asset_change_requires_new_url(self):
+        index = self.docs / "index.html"
+        html = index.read_text()
+        self.assertIn('href="site.css?v=e3b0c44298fc"', html)
+        self.assertIn('src="site.js?v=e3b0c44298fc"', html)
+        self.write("site.css", "body {}")
+        with self.assertRaisesRegex(ValueError, "asset version for site.css"):
+            verify(self.docs, PIN)
+        verify(self.docs, PIN, write=True)
+        updated = index.read_text()
+        self.assertNotIn("site.css?v=e3b0c44298fc", updated)
+        self.assertIn("site.js?v=e3b0c44298fc", updated)
+        verify(self.docs, PIN)
+        verify(self.docs, PIN, write=True)
+        self.assertEqual(index.read_text(), updated)
+
+    def test_missing_or_invalid_version(self):
+        for link in ("site.js", "site.js?v=123", "site.js?v=e3b0c44298fc&extra=1",
+                     "index.html?v=123"):
+            with self.subTest(link=link), self.assertRaises(ValueError):
+                self.write("reference.html", PIN + f'<a href="{link}"></a>')
+                verify(self.docs, PIN)
 
     def test_links_and_ids(self):
         for href in ("#missing", "guide.html#home", "./#start", "lost.html", "../lab.js",

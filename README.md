@@ -68,4 +68,4 @@ mise --env lab run clab
 
 コード、説明ページ、コミット履歴の一括検査は `mise run check`、説明ページのローカル確認は `mise run serve`（http://127.0.0.1:3000/）を使用します。GitHub Actions は push と PR ごとに Conventional Commits、検算と回帰テスト、containerlab の構成、公開ファイルを検査します。main の検査が成功したら [docs/](docs/) を GitHub Pages に配信します。
 
-対話例の 8 構成は `lab/compare.py` と同じ比較処理で計算します。例を更新した場合は `mise exec -- python scripts/demo_data.py --write` で `docs/cases.js` を再生成し、`mise run docs` でページ間のリンク、配信対象、比較結果の一致を確認します。
+対話例の 8 構成は `lab/compare.py` と同じ比較処理で計算します。例や CSS・JavaScript・画像を変更したら `mise run docs-update` を実行し、更新された HTML も一緒にコミットしてください。デモの結果を再生成し、各ファイルの内容に応じて URL の `?v=` を更新します。これにより、再訪時に新しいページで古いスタイルやスクリプトを読み込むのを防ぎます。`mise run docs` でリンク、配信対象、URL の版、比較結果の一致を検査できます。

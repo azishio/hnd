@@ -1,4 +1,6 @@
 """Verify the public Pages payload and its link graph without network access."""
+import argparse
+from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -9,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 PAGES = {"index.html", "architecture.html", "guide.html", "reference.html"}
 FILES = PAGES | {"site.css", "mark.svg", "cases.js", "site.js", "lab.js", "evidence.js"}
+ASSETS = FILES - PAGES
 HOSTS = {"github.com", "mise.jdx.dev"}
 PRIVATE = re.compile(
     r"chatgpt\.com|library-file:|\bpage_(?:space_)?[a-f0-9]{32}\b|"
@@ -40,7 +43,7 @@ class Page(HTMLParser):
                 self.links.add((value, tag == "a" and key == "href"))
 
 
-def target(source, link, anchor, pages):
+def target(source, link, anchor, pages, versions):
     """Return the local filename, or None for a permitted external anchor."""
     if not link or link.startswith("/") or re.search(r"[\s\\\x00-\x1f\x7f]", link):
         raise ValueError(f"{source}: invalid URL {link!r}")
@@ -56,22 +59,36 @@ def target(source, link, anchor, pages):
         path = "index.html"
     else:
         path = path.removeprefix("./") or source
-    if path not in FILES or uri.query:
+    if path not in FILES or (path not in ASSETS and uri.query):
         raise ValueError(f"{source}: broken link {link!r}")
+    if path in ASSETS and uri.query != versions[path]:
+        raise ValueError(f"{source}: stale or missing asset version for {path}. Run mise run docs-update")
     if uri.fragment and (path not in pages or unquote(uri.fragment) not in pages[path].ids):
         raise ValueError(f"{source}: broken fragment {link!r}")
     return path
 
 
-def verify(docs, digest):
+def stamp_assets(html, versions):
+    """Change only the cache keys on this site's local asset references."""
+    for name, version in versions.items():
+        pattern = rf'((?:href|src)="(?:\./)?{re.escape(name)})(?:\?v=[0-9a-f]+)?(")'
+        html = re.sub(pattern, rf'\1?{version}\2', html)
+    return html
+
+
+def verify(docs, digest, *, write=False):
     if docs.is_symlink() or {p.name for p in docs.iterdir()} != FILES:
         raise ValueError("Unexpected Pages files. Review the docs/ allowlist.")
-    pages = {}
+    versions = {}
+    sources = {}
     for name in sorted(FILES):
         path = docs / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Expected a regular file: {name}")
-        text = path.read_text(encoding="utf-8")
+        data = path.read_bytes()
+        if name in ASSETS:
+            versions[name] = "v=" + sha256(data).hexdigest()[:12]
+        text = data.decode("utf-8")
         decoded = unquote(unescape(text))
         if PRIVATE.search(decoded):
             raise ValueError(f"Private or local reference in {name}")
@@ -84,11 +101,19 @@ def verify(docs, digest):
         if name in {"guide.html", "reference.html", "lab.js"} and digest not in text:
             raise ValueError(f"Demo digest in {name} needs updating")
         if name in PAGES or name == "mark.svg":
-            pages[name] = Page(name, text)
+            sources[name] = text
+
+    updates = {}
+    if write:
+        for name in PAGES:
+            updated = stamp_assets(sources[name], versions)
+            if updated != sources[name]:
+                updates[name] = sources[name] = updated
+    pages = {name: Page(name, html) for name, html in sources.items()}
 
     # Check every page, including ones that might have fallen out of the menu.
     edges = {
-        name: {target(name, link, anchor, pages) for link, anchor in page.links} - {None}
+        name: {target(name, link, anchor, pages, versions) for link, anchor in page.links} - {None}
         for name, page in pages.items()
     }
     reached = set()
@@ -99,15 +124,20 @@ def verify(docs, digest):
         pending.update(edges.get(name, set()) - reached)
     if FILES - reached:
         raise ValueError(f"Unreachable Pages files: {sorted(FILES - reached)}")
+    for name, html in updates.items():
+        (docs / name).write_text(html, encoding="utf-8")
     return sum(len(page.links) for page in pages.values())
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--write", action="store_true", help="refresh content hashes in asset URLs")
+    args = parser.parse_args()
     try:
         pin = (ROOT / "lab/checks.sha256").read_text(encoding="utf-8").strip()
         if not re.fullmatch(r"[a-f0-9]{64}", pin):
             raise ValueError("Invalid demo digest")
-        count = verify(DOCS, pin)
+        count = verify(DOCS, pin, write=args.write)
     except (OSError, ValueError) as exc:
         raise SystemExit(str(exc)) from exc
     print(f"Pages OK: {len(FILES)} files, {count} links")

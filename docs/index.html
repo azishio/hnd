@@ -6,16 +6,16 @@
   <title>HND で試すネットワーク設計レビュー · HND v0.5</title>
   <meta name="description" content="VLAN を切り替え、どの通信が増え、どの条件を満たせなくなるかを手元で確認できます。">
   <meta name="theme-color" content="#f7f9fb">
-  <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="site.css">
-  <script defer src="cases.js"></script>
-  <script defer src="lab.js"></script>
-  <script defer src="site.js"></script>
+  <link rel="icon" href="mark.svg?v=297b809b1e54" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css?v=06006d1ab7c9">
+  <script defer src="cases.js?v=2e25901f816b"></script>
+  <script defer src="lab.js?v=0c7980e58418"></script>
+  <script defer src="site.js?v=cbbfad8c712f"></script>
 </head>
 <body id="top">
 <a class="skip" href="#content">本文へ移動</a>
 <header><div class="bar wrap">
-  <a class="logo" href="index.html"><img width="32" height="32" alt="" src="mark.svg">HND<span>v0.5</span></a>
+  <a class="logo" href="index.html"><img width="32" height="32" alt="" src="mark.svg?v=297b809b1e54">HND<span>v0.5</span></a>
   <nav aria-label="ドキュメント"><a href="index.html" aria-current="page">変更を試す</a><a href="guide.html">実践ガイド</a><a href="architecture.html">仕組みと階層</a><a href="reference.html">CLI 早見表</a></nav>
   <a class="repo" href="https://github.com/azishio/hnd">GitHub <span aria-hidden="true">↗</span></a>
 </div></header>
@@ -40,7 +40,7 @@
         <div class="sketch grid-bg">
           <p class="fig-label">変更後の設計 <span>各端末の VLAN を選べます</span></p>
           <div class="network">
-            <svg viewBox="0 0 540 156" role="img" aria-labelledby="sw-title sw-detail">
+            <svg viewBox="0 0 540 156" style="max-width:540px" role="img" aria-labelledby="sw-title sw-detail">
               <title id="sw-title">スイッチ leaf の各ポートと接続先</title>
               <desc id="sw-detail">eth1 は h1、eth2 は h2、eth3 は h3 に接続。</desc>
               <rect x="135" y="8" width="270" height="72" rx="10" fill="#182b43"/>
@@ -50,9 +50,11 @@
               <g text-anchor="middle" font-size="15" fill="#fff">
                 <text x="180" y="65">eth1</text><text x="270" y="65">eth2</text><text x="360" y="65">eth3</text>
               </g>
-              <g class="wire" data-wire="1"><path d="M180 80V103 Q180 112 171 112 H99 Q90 112 90 121V155"/><circle cx="180" cy="80" r="5"/></g>
-              <g class="wire" data-wire="2"><path d="M270 80V155"/><circle cx="270" cy="80" r="5"/></g>
-              <g class="wire" data-wire="3"><path d="M360 80V103 Q360 112 369 112 H441 Q450 112 450 121V155"/><circle cx="360" cy="80" r="5"/></g>
+              <g fill="none" stroke="#164bd9" stroke-width="2.5">
+                <g class="wire" data-wire="1"><path d="M180 80V103 Q180 112 171 112 H99 Q90 112 90 121V155"/><circle cx="180" cy="80" r="5"/></g>
+                <g class="wire" data-wire="2"><path d="M270 80V155"/><circle cx="270" cy="80" r="5"/></g>
+                <g class="wire" data-wire="3"><path d="M360 80V103 Q360 112 369 112 H441 Q450 112 450 121V155"/><circle cx="360" cy="80" r="5"/></g>
+              </g>
             </svg>
             <div class="hosts">
               <label><span><b>h1</b> 社員 PC</span><select id="host1" aria-label="h1 の VLAN"><option value="10">社内 10</option><option value="20">来客 20</option></select></label>

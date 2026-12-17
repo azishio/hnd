@@ -82,7 +82,7 @@ tbody th{font-weight:600}
 .network svg{display:block;width:100%;font-family:var(--mono)}
 .wire,.hosts label{--color:var(--blue);--tint:#edf3ff}
 .wire.guest,.hosts .guest{--color:var(--amber);--tint:#fff2dc}
-.wire path{stroke:var(--color);stroke-width:2.5;fill:none}
+.wire path{stroke:var(--color)}
 .wire circle{fill:var(--color);stroke:#fff;stroke-width:2}
 .hosts{display:grid;grid-template-columns:repeat(3,1fr);align-items:stretch}
 .hosts label{border-radius:9px;background:#fff;border:1.5px solid var(--color);margin:0 6%;text-align:center;padding:10px}
