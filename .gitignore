@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.coverage
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+mise.local.toml
+mise.*.local.toml
+.DS_Store
+/build/
+/dist/
+/new-measurement/
+/lab/clab-*/

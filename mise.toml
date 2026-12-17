@@ -1,0 +1,48 @@
+[tools]
+python = "3.12.14"
+cue = "0.18.1"
+uv = "0.13.17"
+
+[env]
+UV_PYTHON_DOWNLOADS = "never"
+PYTHONDONTWRITEBYTECODE = "1"
+
+[tasks.deps]
+description = "固定した Python 依存関係を .venv に同期する"
+run = "uv sync --locked"
+
+[tasks.hooks]
+description = "このチェックアウトでコミットメッセージの検査を有効にする"
+run = "git config --local core.hooksPath .githooks"
+
+[tasks.setup]
+description = "開発環境と Git フックを準備する"
+depends = ["deps", "hooks"]
+
+[tasks.hnd]
+description = "HND の検証・展開・生成・比較を実行する"
+run = "uv run --locked python -m hnd"
+
+[tasks.test]
+description = "検算と回帰テストを実行する"
+run = [
+  "cue version",
+  "uv run --locked python run.py",
+  "uv run --locked python -m unittest discover -s tests -v",
+]
+
+[tasks.commits]
+description = "現在のブランチの全コミットを検査する"
+run = "python scripts/check_commits.py --range HEAD"
+
+[tasks.docs]
+description = "GitHub Pages の公開ファイルとリンクを検査する"
+run = "python scripts/check_docs.py"
+
+[tasks.serve]
+description = "ドキュメントをローカルで確認する"
+run = "python -m http.server 3000 --bind 127.0.0.1 --directory docs"
+
+[tasks.check]
+description = "コード、ドキュメント、コミット履歴を検査する"
+depends = ["test", "docs", "commits"]

@@ -1,0 +1,10 @@
+# Linux のみ。mise --env lab install で追加する。
+[tools]
+"github:srl-labs/containerlab" = { version = "0.83.0", asset_pattern = "containerlab_*_linux_*.tar.gz", bin = "containerlab" }
+
+[tasks.clab]
+description = "配備せずに両版の containerlab 構成を検査する"
+run = [
+  "containerlab validate -t lab/out/before/lab.clab.yml",
+  "containerlab validate -t lab/out/after/lab.clab.yml",
+]
