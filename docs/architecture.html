@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HND は設計をどう読み解くか · HND v0.5</title>
+  <meta name="description" content="ラボの予測と実測の違い、階層をまたぐ端点とサービスの関係を図解します。">
+  <meta name="theme-color" content="#f7f9fb">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="evidence.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#content">本文へ移動</a>
+<header><div class="bar wrap">
+  <a class="logo" href="index.html"><img width="32" height="32" alt="" src="mark.svg">HND<span>v0.5</span></a>
+  <nav aria-label="ドキュメント"><a href="index.html">変更を試す</a><a href="guide.html">実践ガイド</a><a href="architecture.html" aria-current="page">仕組みと階層</a><a href="reference.html">CLI 早見表</a></nav>
+  <a class="repo" href="https://github.com/azishio/hnd">GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="wrap manual" id="content">
+  <nav class="toc" aria-label="仕組みと階層の目次">
+    <strong>仕組みと階層</strong>
+    <a href="#flow">入力から判定まで</a>
+    <a href="#model">設計の読み方</a>
+    <a href="#rules">要件の固定と比較</a>
+    <a href="#evidence">予測と実測の違い</a>
+    <a href="#boundary">拠点とラックの階層</a>
+    <a href="#contract">サービス削除の例</a>
+  </nav>
+  <article class="prose">
+    <div class="hero"><p class="kicker">Architecture</p><h1>HND は設計を<span>どう読み解くか</span></h1>
+      <p>会議室の例で、設定の 1 行から通信の変化を導く手順を説明します。後半では、設計を複数の担当者に分けるときの<a href="#boundary">拠点間の接続</a>を扱います。</p>
+    </div>
+    <section id="flow"><h2>設計と、守りたい条件を分けておく</h2>
+      <p>HND は手元でファイルを読み、JSON で結果を返すコマンドラインツールです。<code>compare</code> に渡す設計ファイルは、現行の構成と変更案です。守りたい条件を別のファイルに置くと、設計を編集しても合否の基準が変わりません。</p>
+      <figure class="flow grid-bg">
+        <div class="inputs"><div><strong>現行の設計</strong><code>before.cue</code></div><div><strong>変更案</strong><code>after.cue</code></div></div>
+        <span aria-hidden="true">↓</span>
+        <div class="core"><strong>それぞれの設計で端末とポートを対応付ける</strong><span>VLAN からの予測、または両版の観測記録を使う</span></div>
+        <span aria-hidden="true">↓</span>
+        <div class="core"><strong>同じ基準要件と照合する</strong><code>checks.json + SHA-256</code></div>
+        <span aria-hidden="true">↓</span>
+        <div class="outputs"><div><strong>転送の変化</strong><code>directions</code></div><div><strong>要件ごとの合否</strong><code>requirements</code></div><div><strong>最終判定</strong><code>decision</code></div></div>
+        <figcaption>2 つの設計は独立して評価します。両方の CUE を 1 つの設定として結合すると、変更点を追跡できなくなります。</figcaption>
+      </figure>
+    </section>
+    <section id="model"><h2>1 台の端末から設定をたどる</h2>
+      <p><a href="https://github.com/azishio/hnd/blob/main/lab/before.cue">現行の設計</a>は <code>package lab</code> に続いて、<code>topology</code> に具体的な JSON の値を記述します。ネットワーク <code>lan</code> にある 3 か所を、h3 から順に読みます。</p>
+      <h3>1. ケーブルの反対側を調べる</h3>
+      <pre class="sample"><code>"l3": {"from": "leaf.eth3", "to": "h3.eth1", "direction": "both"}</code></pre>
+      <p><code>networks.lan.links</code> の l3 は 3 番目のケーブルに付けた ID です。h3 の端子 eth1 はスイッチ leaf の eth3 につながり、両方向に送受信できます。</p>
+      <h3>2. ポートに割り当てたネットワークを読む</h3>
+      <pre class="sample"><code>"eth3": {"sw": {"access": "guest"}}</code></pre>
+      <p><code>nodes.leaf.ports</code> の中で eth3 を探します。タグを付けずに端末から入ったフレームを、<code>access</code> が指す VLAN に入れます。VLAN は 1 台のスイッチを論理的に複数のネットワークに分ける仕組みです。</p>
+      <h3>3. 名前から実際の番号を引く</h3>
+      <pre class="sample"><code>"vlans": {"staff": {"vid": 10}, "guest": {"vid": 20}}</code></pre>
+      <p>guest は VLAN 20 です。h1 は VLAN 10 なので、間にルーターのないこの構成では h1 と h3 の間を転送できません。eth3 の値を staff に変えると、配線が同じでもこの判定は逆転します。</p>
+      <aside><strong>IP アドレスだけでは分からないこと</strong>この例の h1 と h3 は同じ IPv4 サブネットのアドレスを使います。<code>profiles.lab.hosts</code> にある IP アドレスだけを見ても、スイッチがフレームを転送できるかどうかは決まりません。</aside>
+    </section>
+    <section id="rules"><h2>「通信できる」と「通信してよい」を照合する</h2>
+      <p><a href="https://github.com/azishio/hnd/blob/main/lab/checks.json">checks.json</a> の <code>requests</code> には、許可と分離を 1 組ずつ記述しています。</p>
+      <pre class="sample"><code>{"id":"staff", "from":"h1", "to":"h2", "direction":"both", "expect":"allow"}
+{"id":"isolation", "from":"h1", "to":"h3", "direction":"both", "expect":"deny"}</code></pre>
+      <p><code>both</code> を各 2 方向に展開するので、検査対象は 4 方向です。転送の差分は残る 2 方向も含めて全 6 方向で調べます。分離を求めた方向に送出があれば違反です。</p>
+      <h3>設計と要件を同時に変えたら？</h3>
+      <p>h3 を社内側に移すと同時に、h1 との通信も許可する案が出たとします。<code>--candidate</code> を使うと、既存の基準と提案の両方で検査できます。</p>
+      <table><thead><tr><th>判定に使う条件</th><th>現行</th><th>変更案</th></tr></thead>
+        <tbody><tr><th>基準  ·  h1 と h3 を分離</th><td class="pass">合格</td><td class="fail">違反</td></tr>
+        <tr><th>候補  ·  h1 と h3 を許可</th><td class="fail">違反</td><td class="pass">合格</td></tr></tbody></table>
+      <p>候補は承認前の提案です。候補の <code>afterStatus</code> が合格でも、基準側の <code>decision</code> は違反のままです。<code>--pin</code> は基準ファイルと承認済みハッシュの一致を検査します。承認そのものはチームで管理します。</p>
+    </section>
+    <section id="evidence"><h2>ping が返らないとき、どこまで届いたか</h2>
+      <p>静的比較は VLAN から転送を予測します。実測では ping の要求がスイッチに入ったか、宛先のポートから出たかを別々に確認します。下の h1 → h3 は Linux ブリッジに対する記録の抜粋です。</p>
+      <div class="measure">
+        <fieldset class="switch"><legend>測定方法</legend>
+          <label><input type="radio" name="mode" value="static" checked><span>近隣情報を固定</span></label>
+          <label><input type="radio" name="mode" value="dynamic"><span>動的 ARP</span></label>
+        </fieldset>
+        <fieldset class="switch"><legend>設計</legend>
+          <label><input type="radio" name="rev" value="before" checked><span>変更前</span></label>
+          <label><input type="radio" name="rev" value="after"><span>変更後</span></label>
+        </fieldset>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="packet grid-bg">
+            <b>h1</b><div><span>入力</span><strong id="echo-in">1 件</strong></div>
+            <b>leaf</b><div><span>送出</span><strong id="echo-out">0 件</strong></div><b>h3</b>
+          </div>
+          <p><strong id="reading">この試行では分離を確認</strong><span id="reason">要求を 1 件受け取り、宛先には送出しませんでした。異なる VLAN と正常な対照試験も確認しています。</span></p>
+        </div>
+      </div>
+      <p>通常、端末は通信相手の MAC アドレスを ARP で調べます。「動的 ARP」「変更前」を選ぶと、調べるための要求は 3 件ありましたが、対象の ICMPv4 Echo Request は 0 件でした。スイッチに要求が入らなければ、分離が効いたかは未判定です。</p>
+      <p>IP と MAC の対応をあらかじめ登録すると、ARP の解決を待たずに ICMP を送れます。h1 ↔ h2 を対照とし、両方向で応答を確認した上で、h3 への要求が出たかを調べます。応答だけが戻らない場合でも、禁止した方向への送出を見つければ違反です。</p>
+      <p class="fine">2 方式 × 2 版 × 6 方向、計 24 試行。隔離した Linux のネットワーク名前空間による測定で、各方向の試行は 1 回です。<a href="guide.html#replay">記録を再生する →</a></p>
+    </section>
+    <section id="boundary">
+  <h2>同じラックの設計を 2 拠点で使う</h2>
+  <p>拠点 A と B の間で管理用の VLAN を通します。各拠点の担当者はスイッチのポートと VLAN を決め、拠点間の担当者は両端でどのサービスをつなぐかを決めます。この分担を表す設計の単位が<strong>モジュール</strong>です。</p>
+
+  <figure class="boundary grid-bg">
+    <div class="root-node"><strong>親のリンク · interArea</strong><code>management ↔ admin</code></div>
+    <div class="branches">
+      <div><strong>拠点 A · areaA</strong><code>@areaA.uplink</code><span>management</span>
+        <div><b>rack</b><code>@rack.up</code><span>control → mgmt</span><code>leaf.eth2 · VID 120</code></div>
+      </div>
+      <div><strong>拠点 B · areaB</strong><code>@areaB.uplink</code><span>admin</span>
+        <div><b>rack</b><code>@rack.up</code><span>control → mgmt</span><code>leaf.eth2 · VID 120</code></div>
+      </div>
+    </div>
+    <figcaption>上から下に公開名をたどります。2 つの rack は同じ定義から作った別の実体です。接続先を上の階層で再公開しても、拠点間の物理リンクは 1 本のままです。</figcaption>
+  </figure>
+  <h3>ラックの定義を 2 回使う</h3>
+  <p><a href="https://github.com/azishio/hnd/blob/main/hierarchy/before.cue#L5-L27">変更前の設計</a>では、共通のラックを <code>templates.rack</code> に定義します。全体を表す <code>root</code> の下に <code>areaA</code> と <code>areaB</code> を置き、各拠点の <code>body</code> に同じ 1 行を書きます。</p>
+  <pre class="sample"><code>"modules": {"rack": {"template": "rack"}},</code></pre>
+  <p>どちらのラックにも <code>leaf.eth2</code> というポートがあります。HND は拠点からのパスで両者を区別します。共通の定義を編集すると、両拠点の設計が変わります。</p>
+
+  <h3>ポートの設定と、親に保証する条件を分ける</h3>
+  <p>ラック内のネットワーク <code>lan</code> で、管理用 VLAN に <code>mgmt</code> という名前を付けます。回線上で VLAN を識別する番号（VID）は <code>120</code> です。スイッチの <code>leaf.eth2</code> は、この VLAN のフレームにタグを付けて送受信するトランクです。</p>
+  <p><a href="https://github.com/azishio/hnd/blob/main/hierarchy/before.cue#L14-L20">ラックの <code>exports.up</code></a> は、このポートを親から参照できるようにします。</p>
+  <pre class="sample"><code>"up": {
+  "network": "lan", "endpoint": "leaf.eth2",
+  "services": {"control": {"vlan": "mgmt"}},
+  "contract": {
+    "trunk": {"tagged": [120], "native": null},
+    "services": {"control": {"vid": 120}}
+  }
+}</code></pre>
+  <p><code>services</code> は内部の VLAN を <code>control</code> という名前で公開します。<code>contract</code> はこのサービスでタグ 120 を通すという約束です。たとえば内部の VID だけを 121 に変えると、約束した 120 と食い違うため、HND は契約違反を検出できます。</p>
+
+  <h3>各拠点から親へ公開し直す</h3>
+  <p>親は直下の子が公開した接続点を <code>@子の名前.公開名</code> で参照します。そこで各拠点はラックの <code>@rack.up</code> に <code>uplink</code> という別名を付け、サービスにも拠点ごとの名前を付けます。これが<a href="https://github.com/azishio/hnd/blob/main/hierarchy/before.cue#L25-L46">再公開</a>です。</p>
+  <table aria-label="拠点ごとの接続点とサービスの対応">
+    <thead><tr><th scope="col">親が指定する接続点</th><th scope="col">公開サービス</th><th scope="col">ラック内のサービス</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>@areaA.uplink</code></th><td><code>management</code></td><td><code>control</code></td></tr>
+      <tr><th scope="row"><code>@areaB.uplink</code></th><td><code>admin</code></td><td><code>control</code></td></tr>
+    </tbody>
+  </table>
+  <p>拠点内でポート名を変えても、公開名と保証する条件を保てば親の記述はそのまま使えます。別名を付けても配線は増えません。</p>
+</section>
+
+<section id="contract">
+  <h2>接続の宣言を消してもタグが残る理由</h2>
+  <p>親の <a href="https://github.com/azishio/hnd/blob/main/hierarchy/before.cue#L51-L55">リンク <code>interArea</code></a> は、両拠点を双方向に結びます。外側の <code>from</code> と <code>to</code> が接続点を選び、内側の <code>from</code> と <code>to</code> が両端で対応するサービスを選びます。</p>
+  <pre class="sample"><code>"interArea": {
+  "from": "@areaA.uplink", "to": "@areaB.uplink", "direction": "both",
+  "services": {"mgmt": {"from": "management", "to": "admin"}}
+}</code></pre>
+  <p>ここでの <code>mgmt</code> は親がこの組に付けた名前です。ラック内の VLAN 名と偶然同じですが、HND は名前の一致から接続を推測しません。</p>
+  <p><a href="https://github.com/azishio/hnd/blob/main/hierarchy/after.cue#L51-L55">変更後の設計</a>では対応を 1 件だけ削除します。親リンクの <code>services</code> は必須なので、対応が 0 件なら空の <code>{}</code> を残します。</p>
+  <pre class="sample"><code>- "services": {"mgmt": {"from": "management", "to": "admin"}}
++ "services": {}</code></pre>
+
+  <h3>展開結果で変更箇所を確かめる</h3>
+  <p><a href="guide.html#setup">環境を準備</a>し、リポジトリ直下で各版を個別に展開します。<code>expand</code> は公開名をたどって接続先を特定し、設計と契約を照合します。</p>
+  <pre class="shell"><code>mise run hnd -- expand hierarchy/before.cue
+mise run hnd -- expand hierarchy/after.cue</code></pre>
+  <ol>
+    <li><strong>対応を確認する。</strong> <code>records</code> のうち <code>id</code> が <code>interArea</code> の項目を見ると、変更後の <code>spec.services</code> は空の配列 <code>[]</code> です。</li>
+    <li><strong>配線を確認する。</strong> <code>links</code> は両版とも 1 本です。<code>bindings</code> の <code>trace</code> をたどると、各拠点の <code>leaf.eth2</code> を確認できます。</li>
+    <li><strong>タグを照合する。</strong> <code>bindings</code> の <code>promised</code> は契約上の値、<code>actual</code> はポートの設計から求めた値です。どちらも両拠点で 120 のままです。</li>
+  </ol>
+  <p>変更前の <code>findings</code> は空です。変更後は両端に共通するタグ 120 に対応する宣言がないため、次の警告が 1 件出ます。<strong>警告だけなら終了値は 0</strong> です。</p>
+  <pre class="sample"><code>{
+  "level": "warning",
+  "code": "unmapped-common-tag",
+  "subject": "/:fabric:link:interArea",
+  "vid": 120,
+  "endpoints": [
+    "/areaA/rack:lan:leaf.eth2",
+    "/areaB/rack:lan:leaf.eth2"
+  ]
+}</code></pre>
+
+  <h3>管理用 VLAN を今後も通すかで対処を選ぶ</h3>
+  <ul>
+    <li><strong>引き続き通す場合</strong>は、親の <code>mgmt</code> の対応を戻します。</li>
+    <li><strong>両拠点で廃止する場合</strong>は、ラックのトランクから <code>mgmt</code> を外します。ラックと両拠点の公開定義からも該当サービスとタグ 120 の保証を外し、再度 <code>expand</code> で確認します。</li>
+  </ul>
+  <aside><strong>この警告で分かる範囲</strong>両端の設定上、管理用のフレームが通る可能性があります。実機での通信や分離は別途確認してください。内部が非公開なら <code>actual</code> は <code>null</code> となり、実体との照合は未判定です。<a href="https://github.com/azishio/hnd/blob/main/hierarchy/README.md">階層の例</a>で扱うのは、両方向で同じタグを使うトランクです。タグ変換やフィルターの効果は評価しません。</aside>
+</section>
+
+    <a class="next" href="reference.html">次は、コマンドと対応範囲を確認する →</a>
+  </article>
+</main>
+<footer><div class="wrap"><strong>HND <span>v0.5</span></strong>
+  <a href="https://github.com/azishio/hnd/blob/main/specification.md">仕様書 ↗</a>
+  <a href="https://github.com/azishio/hnd/blob/main/validation.md">検証記録 ↗</a>
+  <a href="#top">先頭へ ↑</a>
+</div></footer>
+</body>
+</html>

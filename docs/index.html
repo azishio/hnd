@@ -3,156 +3,160 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>HND — ネットワーク設計の変更検証</title>
-  <meta name="description" content="CUE で表したネットワークを HND で比較する。1 ポートの VLAN 変更を例に、階層の公開契約、転送の増減と違反の判定、CLI の使い方を解説します。">
-  <meta name="theme-color" content="#f9faf8">
+  <title>HND で試すネットワーク設計レビュー · HND v0.5</title>
+  <meta name="description" content="VLAN を切り替え、どの通信が増え、どの条件を満たせなくなるかを手元で確認できます。">
+  <meta name="theme-color" content="#f7f9fb">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
+  <script defer src="cases.js"></script>
+  <script defer src="lab.js"></script>
   <script defer src="site.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#content">本文へ移動</a>
 <header><div class="bar wrap">
-  <a class="logo" href="#top"><img width="32" height="32" alt="" src="mark.svg">HND<span>v0.5</span></a>
-  <nav aria-label="ガイド"><a href="#example">変更例</a><a href="#architecture">アーキテクチャ</a><a href="#rules">判定の仕組み</a><a href="#usage">使い方</a></nav>
+  <a class="logo" href="index.html"><img width="32" height="32" alt="" src="mark.svg">HND<span>v0.5</span></a>
+  <nav aria-label="ドキュメント"><a href="index.html" aria-current="page">変更を試す</a><a href="guide.html">実践ガイド</a><a href="architecture.html">仕組みと階層</a><a href="reference.html">CLI 早見表</a></nav>
   <a class="repo" href="https://github.com/azishio/hnd">GitHub <span aria-hidden="true">↗</span></a>
 </div></header>
 <main id="content" class="wrap">
-<section id="example" class="intro">
-  <p class="eyebrow">Hierarchical Network Description</p>
-  <h1>ネットワークの変更を検証する</h1>
-  <p class="lead">HND は CUE で記述した設計を比較し、転送が変わる方向と、要件に違反する方向を示します。<br class="wide">ここでは、スイッチの 1 ポートをゲスト用 VLAN から職員用 VLAN に移します。</p>
-  <div class="demo" data-revision="after">
-    <div class="demo-head">
-      <h2>VLAN の切り替え <code>leaf.eth3</code></h2>
-      <fieldset class="segmented"><legend class="sr">表示する設計</legend>
-        <label><input name="rev" type="radio" value="before"><span>変更前</span></label>
-        <label><input name="rev" type="radio" value="after" checked><span>変更後</span></label>
-      </fieldset>
-    </div>
-    <div class="lab">
-      <figure>
-      <svg viewBox="0 0 480 236" role="img" aria-labelledby="diagram-title diagram-desc">
-        <title id="diagram-title">Linux ブリッジ leaf と 3 台の端末</title>
-        <desc id="diagram-desc">h1、h2、h3 の全端末が VLAN 10 に所属。</desc>
-        <g fill="none" stroke-width="2.5" stroke-linejoin="round">
-          <path d="M175 84 V110 Q175 118 167 118 H80 Q72 118 72 126 V154" stroke="currentColor"/>
-          <path d="M240 84 V154" stroke="currentColor"/>
-          <path class="third" d="M305 84 V110 Q305 118 313 118 H400 Q408 118 408 126 V154" stroke="currentColor"/>
-        </g>
-        <rect x="124" y="16" width="232" height="69" rx="9" fill="#15253a"/>
-        <path d="M124 50 H356" stroke="#465568"/>
-        <g fill="white" font-size="15"><text x="152" y="38" text-anchor="start" font-weight="700">leaf</text><text x="331" y="38" text-anchor="end" font-size="11" fill="#c6d6ec">L2 BRIDGE</text></g>
-        <g font-size="13" fill="#fff"><text x="175" y="70">eth1</text><text x="240" y="70">eth2</text><text x="305" y="70">eth3</text></g>
-        <g stroke="white" stroke-width="2" fill="currentColor"><circle cx="175" cy="84" r="5"/><circle cx="240" cy="84" r="5"/><circle class="third" cx="305" cy="84" r="5"/></g>
-        <g fill="#fff" stroke="currentColor" stroke-width="1.6">
-          <rect x="16" y="154" width="112" height="68" rx="8"/>
-          <rect x="184" y="154" width="112" height="68" rx="8"/>
-          <rect class="third" x="352" y="154" width="112" height="68" rx="8"/>
-        </g>
-        <g font-weight="700" font-size="18" fill="#15253a"><text x="72" y="182">h1</text><text x="240" y="182">h2</text><text x="408" y="182">h3</text></g>
-        <g font-size="14" fill="currentColor"><text x="72" y="205">VLAN 10</text><text x="240" y="205">VLAN 10</text><text class="third" id="vid" x="408" y="205">VLAN 10</text></g>
-      </svg>
-      <figcaption><span class="dot"></span>staff · 10 <span class="dot guest"></span>guest · 20</figcaption>
-      </figure>
-      <div class="outcome" aria-live="polite" aria-atomic="true">
-        <h3 id="headline">4 方向で転送が増え、2 方向で違反</h3>
-        <table aria-label="方向別の結果"><thead><tr><th>端末</th><th>要求の送出</th><th>要件の判定</th></tr></thead>
-          <tbody><tr><th>h1 ↔ h2</th><td>あり</td><td class="pass">許可を維持</td></tr>
-          <tr><th>h1 ↔ h3</th><td id="f13">あり</td><td id="s13" class="fail">分離違反</td></tr>
-          <tr><th>h2 ↔ h3</th><td id="f23">あり</td><td>要件なし</td></tr></tbody>
-        </table>
-        <p id="explanation">h3 が h1、h2 と同じ VLAN に入ります。h2 と h3 の間で増える 2 方向には、分離を求める要件がありません。</p>
+  <div class="hero">
+    <p class="kicker">Hierarchical Network Description</p>
+    <h1>このポートを変えると、<span>誰と通信できる？</span></h1>
+    <p>HND は、ネットワークの設定を変える前に、設計ファイルを比較して影響を調べるツールです。<br class="wide">例として、会議室の来客用端末を誤って社内用ネットワークに接続する変更をレビューします。</p>
+  </div>
+  <section id="example" aria-label="VLAN の変更を試す">
+    <div class="playground">
+      <div class="presetbar">
+        <span>変更案を選ぶ</span>
+        <div role="group" aria-label="変更案">
+          <button type="button" data-key="10-10-20">現行のまま</button>
+          <button type="button" data-key="10-10-10" aria-pressed="true">h3 を社内へ</button>
+          <button type="button" data-key="10-20-20">h2 を来客用へ</button>
+          <button type="button" data-key="20-20-10">全端末を入れ替え</button>
+        </div>
+      </div>
+      <div class="experiment">
+        <div class="sketch grid-bg">
+          <p class="fig-label">変更後の設計 <span>各端末の VLAN を選べます</span></p>
+          <div class="network">
+            <svg viewBox="0 0 540 156" role="img" aria-labelledby="sw-title sw-detail">
+              <title id="sw-title">スイッチ leaf の各ポートと接続先</title>
+              <desc id="sw-detail">eth1 は h1、eth2 は h2、eth3 は h3 に接続。</desc>
+              <rect x="135" y="8" width="270" height="72" rx="10" fill="#182b43"/>
+              <g fill="#fff"><text x="155" y="33" font-size="18" font-weight="bold">leaf</text>
+              <text x="386" y="32" text-anchor="end" font-size="13" fill="#bdcde1">L2 SWITCH</text></g>
+              <path d="M135 43H405" stroke="#526077"/>
+              <g text-anchor="middle" font-size="15" fill="#fff">
+                <text x="180" y="65">eth1</text><text x="270" y="65">eth2</text><text x="360" y="65">eth3</text>
+              </g>
+              <g class="wire" data-wire="1"><path d="M180 80V103 Q180 112 171 112 H99 Q90 112 90 121V155"/><circle cx="180" cy="80" r="5"/></g>
+              <g class="wire" data-wire="2"><path d="M270 80V155"/><circle cx="270" cy="80" r="5"/></g>
+              <g class="wire" data-wire="3"><path d="M360 80V103 Q360 112 369 112 H441 Q450 112 450 121V155"/><circle cx="360" cy="80" r="5"/></g>
+            </svg>
+            <div class="hosts">
+              <label><span><b>h1</b> 社員 PC</span><select id="host1" aria-label="h1 の VLAN"><option value="10">社内 10</option><option value="20">来客 20</option></select></label>
+              <label><span><b>h2</b> 社内端末</span><select id="host2" aria-label="h2 の VLAN"><option value="10">社内 10</option><option value="20">来客 20</option></select></label>
+              <label><span><b>h3</b> 来客 PC</span><select id="host3" aria-label="h3 の VLAN"><option value="10">社内 10</option><option value="20">来客 20</option></select></label>
+            </div>
+          </div>
+          <p class="initial">現行の VLAN　 <b>h1</b> 10　 <b>h2</b> 10　 <b>h3</b> 20</p>
+        </div>
+        <div class="verdict" aria-live="polite" aria-atomic="true">
+          <div class="result-line"><span class="badge fail" id="status">FAIL</span><h2 id="headline">来客 PC と社員 PC が通信可能に</h2></div>
+          <div class="stats">
+            <div>転送追加 <b id="added">4</b></div>
+            <div>転送消失 <b id="removed">0</b></div>
+            <div>新規違反 <b id="violations">2</b></div>
+          </div>
+          <table aria-label="基準要件と変更後の転送予測"><thead><tr><th>端末の組</th><th>守る条件</th><th>変更後の予測</th><th>判定</th></tr></thead>
+            <tbody id="pairs">
+              <tr><th>h1 ↔ h2</th><td>許可</td><td>通る</td><td class="pass">合格</td></tr>
+              <tr><th>h1 ↔ h3</th><td>分離</td><td>通る</td><td class="fail">違反</td></tr>
+              <tr><th>h2 ↔ h3</th><td>未定義</td><td>通る</td><td>対象外</td></tr>
+            </tbody>
+          </table>
+          <p id="advice">h3 を来客 20 に戻してみましょう。h1 との分離が回復し、h2 への通信も止まります。</p>
+        </div>
+      </div>
+      <div class="decisionbar">
+        <p>↔ は両端からそれぞれ送信する 2 方向です。予測は同じ VLAN の端末間でフレームが転送される前提です。</p>
+        <button type="button" class="reset" id="reset">現行の構成に戻す ↶</button>
       </div>
     </div>
-    <div class="demo-foot">
-      <fieldset class="modes"><legend>実測方式</legend>
-        <label><input type="radio" name="mode" value="static" checked>近隣情報を固定</label>
-        <label><input type="radio" name="mode" value="dynamic">動的 ARP</label>
-      </fieldset>
-      <a href="#evidence">測定の読み方 <span aria-hidden="true">↓</span></a>
+    <noscript>ここでは h3 を社内へ移した例を表示しています。入力の切り替えには JavaScript が必要です。<a href="guide.html">コマンドで試す</a></noscript>
+    <div class="under-demo">
+      <a class="button" href="#trace">設定と結果を見比べる ↓</a>
+      <a href="guide.html">自分の PC で実行する →</a>
     </div>
-  </div>
-  <p class="caption">図 1　Linux ブリッジでの測定結果。各組の往路と復路を別々に検査し、結果が一致した 2 方向を ↔ でまとめています。</p>
-  <noscript><p>表示中の例は近隣情報を固定した変更後の記録です。切り替えには JavaScript が必要です。</p></noscript>
-</section>
+  </section>
 
-<section id="architecture">
-  <p class="eyebrow">01 / Architecture</p><h2>設計と要件を分けて管理する</h2>
-  <p>変更前の設計 A と変更後の設計 B を別々に読み込み、両方に同じ基準要件 Q を適用します。どの端末間の通信を許可するかは、設計ファイルとは独立して決めます。</p>
-  <div class="pipeline" aria-label="処理の流れ">
-    <div><small>INPUT</small><strong>2 つの設計</strong><code>before.cue<br>after.cue</code></div>
-    <b aria-hidden="true">→</b>
-    <div><small>MODEL</small><strong>端点と VLAN の解決</strong><span>変更前と変更後を個別に処理</span></div>
-    <b aria-hidden="true">→</b>
-    <div><small>CHECK</small><strong>要件 Q と照合</strong><span>静的予測または実測記録</span></div>
-    <b aria-hidden="true">→</b>
-    <div><small>REPORT</small><strong>方向別の差分</strong><span>違反・要件外・未判定</span></div>
-  </div>
-  <h3>モジュールは管理の境界を表す</h3>
-  <p>モジュールの中で、物理配線や L2 などの見方ごとに Network を定義します。親は子が公開した端点を参照します。同じテンプレートを使った拠点でも、インスタンスのパスが異なれば別の機器として扱います。</p>
-  <pre class="trace" aria-label="公開端点から接続先への展開"><code>@areaA.uplink  →  @rack.up  →  /areaA/rack:lan:leaf.eth2
-@areaB.uplink  →  @rack.up  →  /areaB/rack:lan:leaf.eth2</code></pre>
-  <p>たとえば、親が指定した管理用サービスの対応だけを削除しても、両端にタグ 120 が残ることがあります。<code>expand</code> はこの状態を <code>unmapped-common-tag</code> として警告します。実際に通信できるかは別の試験で確認します。</p>
-  <aside><strong>参照実装の範囲</strong>階層トランクの展開と、図 1 の 3 端末のラボは独立した例です。ラボ用の <code>build</code> と <code>compare</code> は 1 ブリッジ、2 VLAN、3 端末に対応します。階層の出力を直接ラボに変換する機能はありません。</aside>
-</section>
+  <section id="trace" class="stage">
+    <p class="kicker">入力と出力</p><h2>設定の差分が、通信の差分に変わるまで</h2>
+    <p>上で選んだ設計を <code>lab/before.cue</code> と比較します。CUE は端末や配線を記述するファイル形式です。スイッチの各ポートに <code>staff</code>（社内 10）か <code>guest</code>（来客 20）を割り当てます。</p>
+    <div class="split code-pair">
+      <div>
+        <h3>① どの宣言が変わったか</h3>
+        <pre class="sample diff" id="cue-diff"><code>- eth3   guest
++ eth3   staff</code></pre>
+        <p id="diff-caption">ポートの設定変更 1 件。配線の変更 0 件。</p>
+      </div>
+      <div>
+        <h3>② HND が何を報告したか</h3>
+        <pre class="sample"><code id="excerpt">{
+  "decision": "fail",
+  "added": 4,
+  "removed": 0,
+  "newViolations": 2,
+  "uncoveredChanges": [["h2","h3"],["h3","h2"]]
+}</code></pre>
+        <p>静的比較の出力から主要な項目を抜粋しています。</p>
+      </div>
+    </div>
+    <h3>③ 結果をレビューに使う</h3>
+    <div class="review">
+      <p id="review-note">追加 4 方向のうち h1 ↔ h3 は分離違反です。h2 ↔ h3 にも通信が増えますが、この組には要件がありません。</p>
+      <p id="candidate-note">候補要件で h1 ↔ h3 を許可すると合格しますが、基準要件に対する違反は残ります。</p>
+    </div>
+    <details>
+      <summary>6 方向の内訳を見る</summary>
+      <table class="flow-table"><thead><tr><th>送信元 → 宛先</th><th>現行</th><th>変更案</th><th>転送の変化</th><th>判定</th></tr></thead><tbody id="directions"></tbody></table>
+      <p>この例の試験対象は IPv4 の ping で使う要求パケットです。h1 → h3 と h3 → h1 は、それぞれの端末から送り始める独立した試験です。</p>
+    </details>
+    <details id="download">
+      <summary>選んだ構成の CUE を保存して CLI で再現する</summary>
+      <p>下のボタンから設計を保存します。<a href="guide.html#setup">環境を準備</a>したら、リポジトリ直下に <code>build</code> フォルダーを作り、ファイル名を変えずにそこへ移してください。次のコマンドはリポジトリ直下で実行します。</p>
+      <button id="save" class="button" type="button">設計ファイルを保存</button>
+      <pre class="shell"><code id="rerun"></code></pre>
+      <p id="expected-exit"></p>
+      <p>このページは v0.5 の比較器であらかじめ計算した 8 通りの結果を表示します。選択内容はブラウザー内にとどまり、実機の設定は変わりません。</p>
+    </details>
+  </section>
 
-<section id="rules">
-  <p class="eyebrow">02 / Evaluation</p><h2>転送の増加と分離違反を区別する</h2>
-  <p>3 端末を結ぶ 6 方向すべてを比較します。基準要件があるのは h1 ↔ h2 の許可と h1 ↔ h3 の分離の計 4 方向です。変更前に合格し、変更後に違反になった方向だけを新規違反に数えます。</p>
-  <div class="fields"><dl>
-    <dt>added</dt><dd>変更前は送出なし、変更後は送出ありと確認できた方向の数。</dd>
-    <dt>newViolations</dt><dd>同じ基準要件で合格から違反に変わった方向の数。</dd>
-    <dt>uncoveredChanges</dt><dd>転送が変わり、基準要件がない端末間の方向を列挙したもの。</dd>
-    <dt>unknownDirections</dt><dd>片方の証拠が足りず、転送の変化を確定できなかった方向の数。</dd>
-  </dl></div>
-  <h3 id="evidence">ARP と ICMP をどう見分けるか</h3>
-  <p>試験対象は ICMPv4 Echo Request です。送信元のポートに入った要求と、宛先のポートから出た要求を識別子とシーケンス番号で照合します。ping の応答だけでは、往路と復路のどちらで失われたかを特定できません。</p>
-  <div class="compare">
-    <article><h4>近隣情報を固定</h4><p>IP と MAC の対応を登録して送信します。変更前の h1 → h3 は要求の入力が 1、宛先への送出が 0。異なる VID と正常な対照試験を確認し、この試行での分離を判定できます。</p></article>
-    <article><h4>動的 ARP</h4><p>変更前の h1 → h3 は ARP 要求が 3 件、対象の ICMP 要求が 0 件。変更後に違反が見つかっても、いつから違反していたかは未判定です。</p></article>
-  </div>
-  <p class="caption">測定条件は隔離した Linux ネットワーク名前空間で、2 方式 × 2 版 × 6 方向の計 24 試行です。機種固有の動作は検証していません。</p>
-</section>
-
-<section id="usage">
-  <p class="eyebrow">03 / Quick start</p><h2>手元で検証する</h2>
-  <p>Git と <a href="https://mise.jdx.dev/getting-started.html">mise</a> がある Linux または macOS を使います。初回はネットワーク接続が必要です。保存した測定記録を使うので、Docker や管理者権限は不要です。</p>
-  <h3>1. ツールを導入する</h3>
-  <p><code>mise.toml</code> を確認してから信頼を設定します。<code>setup</code> は Python の依存関係を同期し、このリポジトリの Conventional Commits 検査を有効にします。</p>
-  <pre><code>git clone https://github.com/azishio/hnd.git
-cd hnd
-mise trust
-mise install
-mise run setup
-mise run test</code></pre>
-  <p>テストは意図的に用意した違反や未判定も含めて、期待値と一致すると終了値 0 を返します。</p>
-  <h3>2. レコードと公開契約を検査する</h3>
-  <pre><code>mise run hnd -- validate model/examples.json
-mise run hnd -- expand hierarchy/after.cue</code></pre>
-  <p>最初のコマンドは 45 型のサンプルを検査します。次のコマンドでは <code>findings</code> に VID 120 の警告が 1 件出ます。入力には JSON の具体値を <code>topology</code> に記述した CUE を使います。任意の式や import には対応していません。</p>
-  <h3>3. 同じ基準で 2 版を比較する</h3>
-  <p>サンプルの基準要件を SHA-256 で固定し、VLAN 所属から転送を予測します。実際の運用では承認済みのハッシュを変更候補と独立に保管してください。</p>
-  <pre><code>pin=8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269
-mise run hnd -- compare lab/before.cue lab/after.cue \
-  --baseline lab/checks.json --pin "$pin" \
-  --candidate lab/candidate.json --static</code></pre>
-  <aside><strong>この例は終了値 1 が正解です</strong>候補要件は h1 ↔ h3 の通信を許可するため、<code>candidate.afterStatus</code> は <code>pass</code> です。基準要件では分離違反が 2 方向あるため、<code>decision</code> は <code>fail</code> のままです。</aside>
-  <h3>4. 記録した試験を再生する</h3>
-  <p>同じシェルで、予測を実測記録に切り替えます。2 つのパスの <code>static</code> を <code>dynamic</code> に変えると、動的 ARP の測定結果を確認できます。</p>
-  <pre><code>mise run hnd -- compare lab/before.cue lab/after.cue \
-  --baseline lab/checks.json --pin "$pin" \
-  --reports measurement/static/before.json measurement/static/after.json</code></pre>
-  <p>終了値は <code>0</code> が正常または警告のみ、<code>1</code> が確認済みの違反、<code>2</code> が入力エラーまたは未判定です。実測は 2 方式とも変更後に違反があるため、終了値は 1 です。</p>
-  <details><summary>Linux で containerlab 用の構成を生成する</summary>
-    <p>追加のツールは lab 環境に定義しています。新しい出力先を指定します。以下のコマンドは生成と構文検査までを行い、配備は行いません。</p>
-    <pre><code>mise --env lab install
-mise run hnd -- build lab/before.cue --case before --out build/before
-mise --env lab exec -- containerlab validate -t build/before/lab.clab.yml</code></pre>
-    <p>出力にはトポロジー、初期化スクリプト、端点の対応表、検査範囲が含まれます。既存の出力先は上書きしません。</p>
-  </details>
-</section>
+  <section class="stage" id="rules">
+    <p class="kicker">変更レビューの例</p><h2>「通信が増えた」と「違反した」はどう違う？</h2>
+    <p>会議室の h3 を社内側に移す例に戻ります。このときレビューで確認したいのは、変更を許可できるか、要件に漏れがないかの 2 点です。</p>
+    <div class="split">
+      <article><h3>明示した条件を守れるか</h3><p><code>lab/checks.json</code> は h1 と h2 の通信を許可し、h1 と h3 を分離します。h3 を社内に入れると h1 と同じ VLAN になるため、両方向で分離違反です。変更を保留し、ポートの割り当てを直します。</p></article>
+      <article><h3>見落とした条件はあるか</h3><p>h2 と h3 の間の 2 方向も新たに通ります。<code>uncoveredChanges</code> に出るので、社内端末 h2 も保護すべきかを確認します。必要なら<a href="reference.html#policy">分離要件を追加して判定を比較</a>します。</p></article>
+    </div>
+    <aside><strong>もう一つ試す</strong><a href="#example" id="swap">全端末の VLAN を入れ替える</a>と、要件はすべて合格します。h1 と h2 は同じ側、h3 は別の側という関係が変わらないためです。「社員 PC が必ず VLAN 10 にいること」は今回の通信要件には含まれていません。</aside>
+  </section>
+  <section class="stage" id="usage">
+    <p class="kicker">次に試すこと</p><h2>調べたいことから選ぶ</h2>
+    <div class="routes">
+      <a href="guide.html"><small>実践ガイド</small><strong>自分で 1 行変えて直す →</strong><span>インストールから、違反の原因を読み、修正後にもう一度試すまで。</span></a>
+      <a id="architecture" href="architecture.html#boundary"><small>設計の仕組み</small><strong>拠点の接続をたどる →</strong><span>共通のラック設計を 2 拠点に置き、公開サービスだけを削除してみます。</span></a>
+      <a id="evidence" href="architecture.html#evidence"><small>実測の読み方</small><strong>ping が失敗した理由を探る →</strong><span>要求が届かなかった場合と、送信できなかった場合を切り分けます。</span></a>
+      <a href="reference.html"><small>CLI 早見表</small><strong>手持ちの設計に応用する →</strong><span>入力の制約、ファイルの役割、生成物と終了値を確認します。</span></a>
+    </div>
+    <p class="fine">v0.5 の比較ラボはスイッチ 1 台、端末 3 台、VLAN 2 個に限定しています。任意の機器設定を読み込む機能や、稼働中のネットワークへの自動配備はありません。</p>
+  </section>
 </main>
-<footer><div class="wrap"><strong>HND <span>v0.5</span></strong><a href="https://github.com/azishio/hnd/blob/main/specification.md">仕様書 ↗</a><a href="https://github.com/azishio/hnd/blob/main/validation.md">検証記録 ↗</a><a href="#top">先頭へ ↑</a></div></footer>
+<footer><div class="wrap"><strong>HND <span>v0.5</span></strong>
+  <a href="https://github.com/azishio/hnd/blob/main/specification.md">仕様書 ↗</a>
+  <a href="https://github.com/azishio/hnd/blob/main/validation.md">検証記録 ↗</a>
+  <a href="#top">先頭へ ↑</a>
+</div></footer>
 </body>
 </html>

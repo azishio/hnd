@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>目的からコマンドを選ぶ · HND v0.5</title>
+  <meta name="description" content="入力ファイル・実行例・出力と終了値・対応範囲をコマンドごとに整理しました。">
+  <meta name="theme-color" content="#f7f9fb">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#content">本文へ移動</a>
+<header><div class="bar wrap">
+  <a class="logo" href="index.html"><img width="32" height="32" alt="" src="mark.svg">HND<span>v0.5</span></a>
+  <nav aria-label="ドキュメント"><a href="index.html">変更を試す</a><a href="guide.html">実践ガイド</a><a href="architecture.html">仕組みと階層</a><a href="reference.html" aria-current="page">CLI 早見表</a></nav>
+  <a class="repo" href="https://github.com/azishio/hnd">GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="wrap manual" id="content">
+  <nav class="toc" aria-label="コマンドの目次">
+    <strong>CLI 早見表</strong>
+    <a href="#choose">目的から選ぶ</a>
+    <a href="#compare">compare　変更の検査</a>
+    <a href="#policy">要件を 1 つ追加する</a>
+    <a href="#validate">validate　型の検査</a>
+    <a href="#expand">expand　階層の展開</a>
+    <a href="#build">build　ラボの生成</a>
+    <a href="#exit">終了値と CI</a>
+    <a href="#limits">対応範囲と用語</a>
+  </nav>
+  <article class="prose">
+    <div class="hero"><p class="kicker">CLI reference</p><h1>目的からコマンドを選ぶ</h1>
+      <p>ここで紹介する 4 つのコマンドは個別に使えます。変更前後の比較だけが目的なら、<a href="guide.html#setup">準備</a>を済ませて <a href="#compare">compare</a> から始めてください。すべてリポジトリ直下で実行します。</p>
+    </div>
+    <section id="choose"><h2>どのファイルを用意するか</h2>
+      <table>
+        <thead><tr><th>目的</th><th>コマンド</th><th>入力</th></tr></thead>
+        <tbody>
+          <tr><th>通信への影響を予測する</th><td><a href="#compare">compare</a></td><td>ラボ CUE 2 版と要件 JSON、固定ハッシュ</td></tr>
+          <tr><th>実測結果を検査する</th><td><a href="guide.html#replay">compare</a></td><td>上記と一致する観測 JSON 2 件を追加</td></tr>
+          <tr><th>設計レコードの漏れを探す</th><td><a href="#validate">validate</a></td><td>正規化した JSON 単体または配列</td></tr>
+          <tr><th>公開した端点の実体を調べる</th><td><a href="#expand">expand</a></td><td>階層 CUE 1 版</td></tr>
+          <tr><th>ラボ構成を書き出す</th><td><a href="#build">build</a></td><td>ラボ CUE 1 版、版名、新しい出力先</td></tr>
+        </tbody>
+      </table>
+      <p>引数を確認するときは、コマンド名の後ろに <code>--help</code> を付けます。</p>
+      <pre class="shell"><code>mise run hnd -- --help
+mise run hnd -- compare --help</code></pre>
+    </section>
+
+    <section id="compare"><h2><code>compare</code> 変更による影響を調べる</h2>
+      <p>来客用ポートを社内側に移す例です。<code>--static</code> は構成から転送を予測します。保存した観測結果を使うときは、このオプションを <code>--reports 変更前.json 変更後.json</code> に置き換えます。</p>
+      <pre class="shell"><code>mise run hnd -- compare lab/before.cue lab/after.cue \
+  --baseline lab/checks.json --static \
+  --pin 8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269</code></pre>
+      <p>終了値は 1、<code>decision</code> は <code>fail</code> です。<code>--candidate lab/candidate.json</code> を加えると、基準要件を残したまま別の要件でも試せます。</p>
+      <h3>判定の理由を追う順番</h3>
+      <dl class="keys">
+        <dt>decision</dt><dd>変更後の違反が確定すれば fail。確定した違反がなく比較に不足があれば unknown。すべて成立すれば pass。</dd>
+        <dt>requirements</dt><dd>どの条件が崩れたか。<code>id</code>、送受信端末、<code>before</code>、<code>after</code>、<code>change</code> を見ます。新規違反は regression、継続は existing、解消は resolved です。</dd>
+        <dt>directions</dt><dd>各方向で何を根拠にしたか。<code>delivered</code> は転送の有無です。値が null なら <code>reason</code> を読みます。</dd>
+        <dt>accessPortChanges<br>linkChanges</dt><dd>原因は設定か配線か。前者はポートの VLAN 番号、後者はリンクの端点の変更です。</dd>
+        <dt>added / removed</dt><dd>転送が追加・消失した方向の数。転送できるか不明な方向は <code>unknownDirections</code> に分けて数えます。</dd>
+        <dt>newViolations</dt><dd>同じ基準で合格から違反に変わった方向の数。現在の違反が 0 件かどうかは <code>afterStatus</code> で確認します。</dd>
+        <dt>uncoveredChanges</dt><dd>基準要件に含まれない転送の変化です。想定外の通信を見つけたら、次の例のように条件を追加してみます。</dd>
+      </dl>
+    </section>
+
+    <section id="policy"><h2>応用例　h2 も来客 PC から分離する</h2>
+      <p>h2 が来客から見えてはいけない社内端末だと分かったら、基準をその場で緩めたり書き換えたりせず、要件の候補ファイルを作ります。<code>direction</code> は <code>both</code> が双方向、<code>forward</code> が送信元から宛先への一方向です。</p>
+      <pre class="shell"><code>mkdir -p build
+policy=$(mktemp -d build/policy.XXXXXX)
+mise exec -- python - "$policy/extra.json" &lt;&lt;'PY'
+import json, sys
+from pathlib import Path
+rules = json.loads(Path("lab/checks.json").read_text())
+rules["requests"].append({
+    "id": "isolate-h2", "from": "h2", "to": "h3",
+    "direction": "both", "expect": "deny"
+})
+Path(sys.argv[1]).write_text(json.dumps(rules, indent=2) + "\n")
+PY
+rc=0
+mise run hnd -- compare lab/before.cue lab/after.cue --static \
+  --baseline lab/checks.json --candidate "${policy:?}/extra.json" \
+  --pin 8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269 \
+  &gt; "$policy/check.json" || rc=$?
+printf '終了値 %s\n' "$rc"
+mise exec -- python - "$policy/check.json" &lt;&lt;'PY'
+import json, sys
+from pathlib import Path
+r = json.loads(Path(sys.argv[1]).read_text())
+print("基準", r["newViolations"], "候補", r["candidate"]["newViolations"])
+PY</code></pre>
+      <pre class="sample"><code>終了値 1
+基準 2 候補 4</code></pre>
+      <p>従来は対象外だった h2 ↔ h3 も候補では新規違反です。通信そのものは同じ 4 方向で増え、要件を増やしたことで検出できる違反が 2 方向増えました。どの組も同じ方向に複数の要件を重ねると入力エラーになります。</p>
+    </section>
+
+    <section id="validate"><h2><code>validate</code> レコードの必須項目を確かめる</h2>
+      <p>たとえば物理回線 1 本を表すレコードを作ります。<code>scope</code> はこの回線が属する範囲、<code>kind</code> は種別、<code>id</code> はその中での識別子です。<code>spec</code> に回線の属性を書きます。</p>
+      <pre class="shell"><code>mkdir -p build
+records=$(mktemp -d build/records.XXXXXX)
+cat &gt; "${records:?}/cable.json" &lt;&lt;'JSON'
+{
+  "kind": "cable", "scope": "/branch", "id": "line1",
+  "spec": {"from": "leaf.p1", "to": "spine.p1", "medium": "SMF", "mtu": 1500}
+}
+JSON
+mise run hnd -- validate "$records/cable.json"</code></pre>
+      <p>終了値は 0、<code>valid</code> は true、<code>records</code> は 1 です。<code>medium</code> を省くと終了値 2 になります。検査はデータの形式と ID の重複などが対象です。両端のポートの実在や、MTU 9000 以上といった独自の性能要件はここでは判定しません。</p>
+      <p><a href="https://github.com/azishio/hnd/blob/main/model/examples.json">全 45 型の入力例</a>と<a href="https://github.com/azishio/hnd/blob/main/model/coverage.md">各型に 1 条件を適用する検算表</a>を掲載しています。後者は <code>mise run test</code> で検査します。</p>
+    </section>
+
+    <section id="expand"><h2><code>expand</code> 公開サービスの接続をたどる</h2>
+      <pre class="shell"><code>mise run hnd -- expand hierarchy/after.cue</code></pre>
+      <p><code>links</code> に展開後の接続先、<code>bindings</code> に公開名と保証タグ、<code>findings</code> に指摘が入ります。例では接続の宣言を消したのにタグ 120 が残り、警告が 1 件出ます。<a href="architecture.html#contract">タグが残る理由と対処 →</a></p>
+    </section>
+
+    <section id="build"><h2><code>build</code> 検証ラボの構成を生成する</h2>
+      <p>設計ファイルを 1 つ指定します。<code>--case</code> は生成するラボの識別用で、<code>before</code> または <code>after</code> を使います。出力先のディレクトリがすでにあれば処理を中止します。</p>
+      <pre class="shell"><code>mkdir -p build
+labdir=$(mktemp -d build/lab.XXXXXX)
+mise run hnd -- build lab/before.cue --case before --out "${labdir:?}/before"
+mise run hnd -- build lab/after.cue --case after --out "$labdir/after"
+grep '"eth3":' "$labdir/before/mapping.json" "$labdir/after/mapping.json"</code></pre>
+      <table><thead><tr><th>出力</th><th>確認する内容</th></tr></thead><tbody>
+        <tr><th>lab.clab.yml</th><td>4 ノードと 3 本の配線。どのファイルをノードに渡すか。</td></tr>
+        <tr><th>init/*.sh</th><td>スイッチ 1 台と端末 3 台の初期化手順。特権が必要なため通常の PC では実行しません。</td></tr>
+        <tr><th>mapping.json</th><td>端末、実ポート、IP、VLAN の対応。eth3 が 20 から 10 に変わります。</td></tr>
+        <tr><th>coverage.json</th><td>再現した機能と対象外の機能、試験項目。</td></tr>
+      </tbody></table>
+      <p>Linux では同じシェルで次を実行し、両方の構成を containerlab で検査できます。構成の生成・検査ではコンテナは起動しません。</p>
+      <pre class="shell"><code>mise --env lab install
+mise --env lab exec -- containerlab validate -t "${labdir:?}/before/lab.clab.yml"
+mise --env lab exec -- containerlab validate -t "$labdir/after/lab.clab.yml"</code></pre>
+      <p><a href="https://github.com/azishio/hnd/blob/main/measurement/README.md">同梱の記録は隔離した Linux VM で測定</a>しました。Docker を使った配備と破棄は未検証です。</p>
+    </section>
+    <section id="exit"><h2>終了値をレビューに使う</h2>
+      <table><thead><tr><th>終了値</th><th>意味</th><th>次の行動</th></tr></thead>
+        <tbody><tr><th>0</th><td>正常、または警告だけ</td><td>条件の漏れや <code>findings</code> に残る警告を確認します。</td></tr>
+        <tr><th>1</th><td>確認済みの違反</td><td>反映を保留し、該当するポートやサービス対応を修正します。</td></tr>
+        <tr><th>2</th><td>未判定・入力エラー</td><td>引数や記録を確認し、足りない観測を取得します。</td></tr></tbody></table>
+      <p><code>mise run test</code> の成功は、想定した違反や未判定を含むテスト結果が正しかったという意味です。自分の変更案を CI で判定する場合は、別の工程で <code>compare</code> を実行し、終了値と出力 JSON を保存してください。</p>
+      <p>比較器、基準要件、承認済みのハッシュは候補側で変更できない場所から渡します。このページのハッシュは付属例の確認用です。<a href="guide.html#troubleshoot">よくあるエラーと対処 →</a></p>
+    </section>
+    <section id="limits"><h2>自分の設計に応用できる範囲</h2>
+      <p>最初は同梱のファイルをコピーし、ポートの <code>access</code>、要件の <code>requests</code> を 1 つずつ変更してみてください。<code>lab</code> の例は 3 台の端末、1 台のブリッジ、2 つの VLAN、固定した名前と IPv4 サブネットを使います。端末の追加や任意のルーター構成は扱えません。</p>
+      <p><code>hierarchy</code> の例は階層間の公開契約を検査する独立した入力です。<code>expand</code> の出力を直接 <code>build</code> に渡すことはできません。いずれも <code>topology</code> に JSON の具体値を書いた CUE に対応し、import や一般の CUE 式を解釈する機能はありません。</p>
+      <dl>
+        <dt>ポートと端点</dt><dd>ポートは機器の接続口です。端点には実際のポートや、親から参照できる公開名を指定できます。</dd>
+        <dt>VLAN と VID</dt><dd>スイッチ内のネットワークの区分と、その識別番号です。例では staff が 10、guest が 20 です。</dd>
+        <dt>基準要件と候補要件</dt><dd>現在守るべき条件と、次に採用するか検討中の条件です。候補の合格で基準側の違反は消えません。</dd>
+        <dt>静的予測と実測</dt><dd>設計上の情報から導いた結果と、実際に送信して観測した結果です。それぞれ別の根拠を持ちます。</dd>
+      </dl>
+    </section>
+    <a href="index.html#example" class="next">ブラウザーで別の変更を試す →</a>
+  </article>
+</main>
+<footer><div class="wrap"><strong>HND <span>v0.5</span></strong>
+  <a href="https://github.com/azishio/hnd/blob/main/specification.md">仕様書 ↗</a>
+  <a href="https://github.com/azishio/hnd/blob/main/validation.md">検証記録 ↗</a>
+  <a href="#top">先頭へ ↑</a>
+</div></footer>
+</body>
+</html>

@@ -37,7 +37,7 @@ run = "python scripts/check_commits.py --range HEAD"
 
 [tasks.docs]
 description = "GitHub Pages の公開ファイルとリンクを検査する"
-run = "python scripts/check_docs.py"
+run = ["python scripts/check_docs.py", "python scripts/demo_data.py"]
 
 [tasks.serve]
 description = "ドキュメントをローカルで確認する"

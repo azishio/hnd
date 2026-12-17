@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>手元で設計を変更し、違反を直す · HND v0.5</title>
+  <meta name="description" content="初回の準備から設計の編集、判定、修正、実測記録の再生までを追います。">
+  <meta name="theme-color" content="#f7f9fb">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#content">本文へ移動</a>
+<header><div class="bar wrap">
+  <a class="logo" href="index.html"><img width="32" height="32" alt="" src="mark.svg">HND<span>v0.5</span></a>
+  <nav aria-label="ドキュメント"><a href="index.html">変更を試す</a><a href="guide.html" aria-current="page">実践ガイド</a><a href="architecture.html">仕組みと階層</a><a href="reference.html">CLI 早見表</a></nav>
+  <a class="repo" href="https://github.com/azishio/hnd">GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="wrap manual" id="content">
+  <nav class="toc" aria-label="実践ガイドの目次">
+    <strong>実践ガイド</strong>
+    <a href="#setup">1　環境の準備</a>
+    <a href="#change">2　設計を 1 行変更</a>
+    <a href="#compare">3　変更案の判定</a>
+    <a href="#repair">4　修正と再検査</a>
+    <a href="#replay">5　実測記録の再生</a>
+    <a href="#troubleshoot">困ったときは</a>
+  </nav>
+  <article class="prose">
+    <div class="hero"><p class="kicker">Hands-on guide</p><h1>1 行の変更から<span>違反を見つけて直す</span></h1>
+      <p><a href="index.html#example">ブラウザーで試した例</a>を手元で再現します。設計を 2 版、守る条件を 1 組用意し、元のファイルを残したまま変更案と修正版を比較します。</p>
+      <div class="steps">
+        <div><b>変更前</b><code>before.cue</code><span class="pass">分離できる</span></div>
+        <div><b>変更案</b><code>proposal.cue</code><span class="fail">分離が崩れる</span></div>
+        <div><b>修正版</b><code>fixed.cue</code><span class="pass">分離が戻る</span></div>
+      </div>
+    </div>
+    <section id="setup">
+  <h2>1. 手元で HND を起動する</h2>
+  <p>来客用の端末 h3 を社内用の VLAN に移す変更案をレビューします。最初に「この案で h1 と h3 の分離を保てるか」を調べ、次に問題のあるポートを直して再検査します。実機への接続や設定変更はありません。</p>
+  <p>Linux または macOS で、Git と <a href="https://mise.jdx.dev/getting-started.html">mise</a> を用意します。初回はインターネット接続が必要です。以下は <strong>同じ端末の同じシェル</strong> で、上から順に実行してください。すでに手元にリポジトリがある場合は、その直下に移動して最初のブロックを飛ばします。</p>
+  <pre class="shell"><code>git clone https://github.com/azishio/hnd.git
+cd hnd</code></pre>
+  <p><a href="https://github.com/azishio/hnd/blob/main/mise.toml">mise.toml</a> の内容を確認してから信頼を設定します。<code>mise install</code> が Python、CUE、uv を導入します。<code>setup</code> は Python の依存関係を <code>.venv</code> にそろえ、このリポジトリのコミットメッセージ検査を有効にします。</p>
+  <pre class="shell"><code>mise trust
+mise install
+mise run setup
+mise run hnd -- --version</code></pre>
+  <p><code>HND 0.5.0</code> と表示されたら準備完了です。以降の <code>mise run hnd --</code> の後ろが HND に渡すコマンドです。Docker、管理者権限、追加の JSON 処理ツールは使いません。</p>
+</section>
+
+<section id="change">
+  <h2>2. h3 がつながる 1 ポートを変更する</h2>
+  <p><a href="https://github.com/azishio/hnd/blob/main/lab/before.cue">lab/before.cue</a> は変更前の設計です。<code>links.l3</code> をたどると、h3 の端子 <code>h3.eth1</code> はスイッチの <code>leaf.eth3</code> につながっています。配線を保ったまま、スイッチ側で受け取ったフレームをどの VLAN に入れるかを変えます。</p>
+  <p>次のコマンドは <code>build/</code> の下に毎回新しい作業フォルダーを作り、その名前を <code>demo</code> に保存します。元のファイルを残し、<code>eth3</code> の行だけを置き換えた <code>proposal.cue</code> を書き出します。</p>
+  <pre class="shell"><code>mkdir -p build
+demo=$(mktemp -d build/hnd.XXXXXX)
+printf '作業フォルダー %s\n' "$demo"
+sed '/"eth3"/s/"guest"/"staff"/' lab/before.cue &gt; "${demo:?}/proposal.cue"
+grep '"eth3"' lab/before.cue "$demo/proposal.cue"</code></pre>
+  <p>元の行と変更案の行を、ファイル名を省いて示します。</p>
+  <pre class="sample"><code>"eth3": {"sw": {"access": "guest"}}
+"eth3": {"sw": {"access": "staff"}}</code></pre>
+  <p><code>guest</code> は VLAN 20、<code>staff</code> は VLAN 10 です。変更後は h1・h2・h3 の全端末が VLAN 10 に入ります。ここで作った案は同梱の <a href="https://github.com/azishio/hnd/blob/main/lab/after.cue">lab/after.cue</a> と一致します。</p>
+</section>
+
+<section id="compare">
+  <h2>3. どの通信が増えて、どれが違反かを調べる</h2>
+  <p><a href="https://github.com/azishio/hnd/blob/main/lab/checks.json">基準要件</a>は h1 と h2 の通信を許可し、h1 と h3 の通信を禁止します。どちらも双方向です。<code>--static</code> で変更前と変更案の VLAN 所属から転送を予測し、両方に同じ要件を適用します。</p>
+  <p><code>--pin</code> は基準ファイルの取り違えを防ぐ SHA-256 です。下の値はこの例専用です。実務では承認時に固定した値を変更案から独立した場所に保管します。<code>--candidate</code> には、h1 と h3 の通信も許可する<a href="https://github.com/azishio/hnd/blob/main/lab/candidate.json">要件の変更案</a>を渡し、その場合の判定も確認します。</p>
+  <pre class="shell"><code>pin=8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269
+rc=0
+mise run hnd -- compare lab/before.cue "${demo:?}/proposal.cue" \
+  --baseline lab/checks.json --pin "$pin" \
+  --candidate lab/candidate.json --static &gt; "$demo/review.json" || rc=$?
+printf '終了値 %s\n' "$rc"</code></pre>
+  <p><strong>ここでは終了値 1 が期待どおりです。</strong> mise が <code>ERROR task failed</code> と表示しても、判定結果は <code>review.json</code> に保存されています。終了値 2 の場合は<a href="#troubleshoot">エラーの確認</a>に進みます。</p>
+  <h3>判定に使う項目だけを取り出す</h3>
+  <p>次のブロックをそのまま実行してください。導入済みの Python で JSON から基準の判定、増えた通信、変更箇所、候補の判定を抜き出します。</p>
+  <pre class="shell"><code>mise exec -- python - "$demo/review.json" &lt;&lt;'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    r = json.load(f)
+for k in ("decision", "added", "newViolations", "uncoveredChanges",
+          "accessPortChanges", "linkChanges"):
+    print(k, json.dumps(r[k]))
+for row in r["requirements"]:
+    if row["after"] == "fail":
+        print(row["id"], row["from"], "→", row["to"], row["change"])
+print("candidate.afterStatus", r["candidate"]["afterStatus"])
+PY</code></pre>
+  <pre class="sample"><code>decision "fail"
+added 4
+newViolations 2
+uncoveredChanges [["h2", "h3"], ["h3", "h2"]]
+accessPortChanges [{"port": "leaf.eth3", "before": 20, "after": 10}]
+linkChanges []
+isolation h1 → h3 regression
+isolation h3 → h1 regression
+candidate.afterStatus pass</code></pre>
+  <ul>
+    <li><strong>増えた通信は 4 方向。</strong> h3 と h1 の双方向、h3 と h2 の双方向を 1 方向ずつ数えています。</li>
+    <li><strong>新たな違反は 2 方向。</strong> <code>isolation</code> が求める h1 と h3 の分離が両方向で崩れました。<code>regression</code> は変更前に合格していた要件が違反に変わったことを示します。</li>
+    <li><strong>残る 2 方向には要件がありません。</strong> h2 と h3 の通信を許可してよいか、設計者に確認する対象です。要件の変更案なら合格でも、承認済みの基準での判定は <code>fail</code> のままです。</li>
+  </ul>
+</section>
+
+<section id="repair">
+  <h2>4. 原因のポートを直して再検査する</h2>
+  <p><code>linkChanges</code> は空で、<code>accessPortChanges</code> は <code>leaf.eth3</code> の 1 件だけです。今回は来客用端末の分離を優先し、このポートを <code>guest</code> に戻します。変更案を残して <code>fixed.cue</code> を作り、変更前と同じ基準で比較します。</p>
+  <pre class="shell"><code>sed '/"eth3"/s/"staff"/"guest"/' "${demo:?}/proposal.cue" &gt; "$demo/fixed.cue"
+rc=0
+mise run hnd -- compare lab/before.cue "$demo/fixed.cue" \
+  --baseline lab/checks.json --pin "${pin:?}" --static &gt; "$demo/fixed.json" || rc=$?
+printf '終了値 %s\n' "$rc"
+grep -E '^  "(decision|added|newViolations|unknownDirections|error)"' "$demo/fixed.json"</code></pre>
+  <pre class="sample"><code>終了値 0
+  "newViolations": 0,
+  "decision": "pass",
+  "added": 0,
+  "unknownDirections": 0,</code></pre>
+  <p>修正版は元の設計と同じです。h1 と h2 の通信を保ち、h1 と h3 を再び分離できると予測しました。この結果が示す範囲は、今回の 3 端末の VLAN 所属と基準要件です。</p>
+</section>
+
+<section id="replay">
+  <h2>5. 同じ変更を 2 通りの実測記録で確かめる</h2>
+  <p>ここでは手順 2 の<strong>違反がある変更案</strong>に戻ります。<code>--static</code> を <code>--reports</code> に替えると、<a href="https://github.com/azishio/hnd/blob/main/measurement/README.md">Linux ブリッジで保存した観測記録</a>を使えます。新しいパケットは送信しません。</p>
+  <pre class="shell"><code>for mode in static dynamic
+do
+  rc=0
+  mise run hnd -- compare lab/before.cue "${demo:?}/proposal.cue" \
+    --baseline lab/checks.json --pin "${pin:?}" \
+    --reports "measurement/$mode/before.json" "measurement/$mode/after.json" \
+    &gt; "$demo/$mode.json" || rc=$?
+  printf '%s  終了値 %s\n' "$mode" "$rc"
+  grep -E '^  "(beforeStatus|afterStatus|newViolations|unknownDirections|error)"' "$demo/$mode.json"
+done</code></pre>
+  <table>
+    <caption>同じ変更案を再生した結果。どちらの終了値も 1 です。</caption>
+    <thead><tr><th scope="col">記録</th><th scope="col">変更前 → 変更後</th><th scope="col">新規違反</th><th scope="col">比較不能</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">static</th><td>pass → fail</td><td>2 方向</td><td>0 方向</td></tr>
+      <tr><th scope="row">dynamic</th><td>unknown → fail</td><td>0 方向</td><td>4 方向</td></tr>
+    </tbody>
+  </table>
+  <p><code>measurement/static/</code> の static は、相手の IP アドレスと MAC アドレスの対応を固定した実験を指します。変更前の h1 → h3 では、ICMP の要求がスイッチに 1 件入り、h3 側からの送出は 0 件でした。変更後は 1 件が送出されました。</p>
+  <p>動的 ARP では、変更前に h3 とやりとりする 4 方向で、それぞれ相手の MAC アドレスを調べる ARP 要求が 3 件、対象の ICMP 要求が 0 件でした。要求が入らなかったため、分離できたかは <code>unknown</code> です。<strong>新規違反が 0 でも、変更後の h1 と h3 の分離違反は 2 方向とも確認済み</strong>です。違反の発生時期だけが確定できません。</p>
+</section>
+
+<section id="troubleshoot">
+  <h2>結果がおかしいときは</h2>
+  <dl>
+    <dt>作業フォルダーや変数が見つからない</dt>
+    <dd>リポジトリ直下で同じシェルを使います。端末を開き直した場合は手順 2 からやり直すと、新しい作業フォルダーと <code>pin</code> を用意できます。</dd>
+    <dt>終了値 1 で <code>ERROR task failed</code> が出た</dt>
+    <dd>保存した JSON の <code>decision</code> を確認します。<code>fail</code> なら <code>requirements</code> の中で <code>after</code> が <code>fail</code> の行を探します。ファイルが空なら、端末のエラーと手順 1 のバージョン表示を確認します。</dd>
+    <dt>終了値 2 で <code>baseline digest mismatch</code> が出た</dt>
+    <dd><code>--baseline</code> が <code>lab/checks.json</code> を指しているか、手順 3 の固定値に誤記がないかを確認します。改行の違いでもハッシュは変わります。承認済みのファイルと固定値を取得し直してください。</dd>
+    <dt>終了値 2 で <code>unexpected revision</code> が出た</dt>
+    <dd>記録と設計の組が一致しません。先に変更前、次に変更後を渡します。同梱の記録には <code>lab/before.cue</code> と <code>lab/after.cue</code> を使えます。別の設計で実測判定が必要なら、その版で再測定します。</dd>
+    <dt><code>unknown</code> が残る</dt>
+    <dd><code>error</code> があれば入力や証拠の不整合を解消します。それ以外は <code>directions</code> の各方向で <code>before.reason</code> と <code>after.reason</code> を確認します。<code>no-echo-at-ingress</code> は対象の ICMP 要求を入力側で観測できなかったことを示します。</dd>
+  </dl>
+  <p>実装を追うには <a href="https://github.com/azishio/hnd/blob/main/hnd/__main__.py">CLI の入口</a>から <a href="https://github.com/azishio/hnd/blob/main/lab/compare.py">方向ごとの比較処理</a>へ進みます。<a href="https://github.com/azishio/hnd/blob/main/tests/test_cli.py">コマンドのテスト</a>には、設計と観測記録の取り違えを検出する例もあります。</p>
+</section>
+
+    <a class="next" href="architecture.html">次は、設計の読み方と判定の仕組みへ →</a>
+  </article>
+</main>
+<footer><div class="wrap"><strong>HND <span>v0.5</span></strong>
+  <a href="https://github.com/azishio/hnd/blob/main/specification.md">仕様書 ↗</a>
+  <a href="https://github.com/azishio/hnd/blob/main/validation.md">検証記録 ↗</a>
+  <a href="#top">先頭へ ↑</a>
+</div></footer>
+</body>
+</html>
