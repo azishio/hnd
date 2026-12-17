@@ -1,0 +1,168 @@
+:root {
+  --ink: #15253a;
+  --muted: #556479;
+  --blue: #214ee2;
+  --border: #d8dfe6;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --paper: #f9faf8;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", Meiryo, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.85;
+  scroll-padding-top: 100px;
+}
+* {box-sizing: border-box}
+body, figure, h1, h2, h3, h4, p, dl, dd, fieldset {margin: 0}
+.wrap {width: min(1072px, 90%); margin: auto}
+a {color: var(--blue); text-underline-offset: .25em}
+a:hover {text-decoration: underline}
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible {outline: 3px solid #4584fa; outline-offset: 4px}
+.skip {position: absolute; top: -100px; left: 4px; z-index: 4; background: white}
+.skip:focus {top: 2px}
+header {background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 3}
+.bar, nav, .logo, .demo-head, .demo-foot, .modes, footer .wrap {display: flex; align-items: center}
+.bar {height: 72px; gap: 42px}
+.bar a, footer a, .demo a {text-decoration: none; font-weight: 600; font-size: 14px}
+.bar a:hover, footer a:hover, .demo a:hover {color: var(--blue); text-decoration: underline}
+.bar .logo {font-size: 23px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); gap: 10px; line-height: 1}
+.logo span, footer span {font: 13px var(--mono); letter-spacing: 0; color: var(--muted)}
+nav {gap: 32px; margin-left: auto}
+nav a, .repo {color: #384a60}
+.repo {border-left: 1px solid var(--border); padding-left: 30px}
+.repo span {color: var(--blue)}
+section {border-top: 1px solid var(--border); padding: 68px 0 72px}
+.intro {padding-top: 58px; border: none; padding-bottom: 56px}
+h1, h2, h3, h4 {line-height: 1.45; letter-spacing: -.035em; text-wrap: pretty}
+h1 {font-size: clamp(30px, 4vw, 48px); margin: 8px 0 15px}
+h2 {font-size: clamp(26px, 3vw, 34px); margin: 9px 0 16px}
+h3 {font-size: 22px; margin: 38px 0 12px}
+h4 {font-size: 18px; margin-bottom: 8px}
+p {color: #354860; max-width: 55em}
+p + p {margin-top: 16px}
+.eyebrow {display: flex; align-items: center; gap: 12px; font: 700 13px/1.5 var(--mono); color: var(--blue); text-transform: uppercase; letter-spacing: .105em}
+.eyebrow::before {content: ""; width: 26px; height: 2px; background: currentColor}
+.lead {font-size: 17px; line-height: 1.95}
+code, dt {font: .94em var(--mono); overflow-wrap: anywhere}
+p code, aside code, h2 code {border-radius: 4px; padding: .16em .36em; color: #233f8b; background: #e9effa}
+.demo {margin-top: 32px; box-shadow: 0 5px 19px #18345306; background: #fff; border: 1px solid #cad4df; border-radius: 14px; overflow: hidden}
+.demo-head, .demo-foot {justify-content: space-between; padding: 14px 26px; gap: 16px}
+.demo-head h2 {font-size: 18px; margin: 0}
+.demo-head code {margin-left: 8px; font-size: 15px; letter-spacing: 0}
+fieldset {padding: 0; border: none; min-width: 0}
+.sr, .segmented input {position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap}
+.segmented {background: #edf1f5; display: flex; border-radius: 8px; padding: 3px}
+label, summary, button {cursor: pointer}
+.segmented span {display: block; font-size: 14px; font-weight: 600; padding: 5px 22px; line-height: 1.8; border-radius: 6px; color: #445770; white-space: nowrap}
+.segmented input:checked + span {color: #fff; background: var(--blue)}
+.segmented input:focus-visible + span {outline: 3px solid #4584fa; outline-offset: 2px}
+.lab {display: grid; grid-template-columns: 1.05fr 1fr; border-block: 1px solid var(--border)}
+figure {padding: 15px 5% 10px; align-content: center; border-right: 1px solid var(--border); background: radial-gradient(circle, #dae2ed .9px, transparent 1px) 0 0 / 16px 16px, #f6f9fc}
+figure svg {width: 100%; display: block; color: var(--blue); font-family: var(--mono); text-anchor: middle}
+[data-revision="before"] .third {color: #ae5d0f}
+figcaption {display: flex; justify-content: center; align-items: center; gap: 7px; font: 13px/2 var(--mono); color: #334961}
+.dot {height: 9px; width: 9px; border-radius: 50%; background: var(--blue)}
+.guest {background: #ae5d0f; margin-left: 14px}
+.outcome {padding: 25px 7% 20px; align-content: center}
+.outcome h3 {margin: 0 0 12px; font-size: 20px}
+table {border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; table-layout: fixed}
+th, td {border-bottom: 1px solid #e3e8ef; padding: 6px 0}
+thead th {color: var(--muted); font-size: 13px; font-weight: 500}
+tbody th {font: bold 15px var(--mono)}
+td:last-child {font-weight: 600}
+.pass {color: #00745b}
+.fail {color: #bc3732}
+.unknown {color: #915206}
+#explanation {font-size: 14px; margin-top: 14px; min-height: 5.55em}
+.modes {font-size: 14px; gap: 22px}
+.modes legend {float: left; font-weight: bold}
+.modes label {display: flex; align-items: center; gap: 7px}
+.modes input {accent-color: var(--blue); width: 16px; height: 16px; margin: 0}
+.caption {color: var(--muted); font-size: 13px; margin-top: 13px}
+.pipeline {display: grid; grid-template-columns: 1fr auto 1.2fr auto 1.1fr auto 1fr; gap: 14px; align-items: center; margin: 30px 0}
+.pipeline div {align-self: stretch; background: white; border-top: 3px solid var(--blue); padding: 18px 15px 20px; box-shadow: 0 1px 1px #15253a13}
+.pipeline small {font: bold 12px var(--mono); color: var(--blue); letter-spacing: .08em}
+.pipeline strong {display: block; margin: 4px 0}
+.pipeline code, .pipeline span {display: block; font-size: 14px; line-height: 1.7; color: var(--muted)}
+.pipeline b {color: var(--blue); font-size: 20px}
+pre {background: #15253a; color: #eff6ff; margin: 20px 0; border-radius: 9px; padding: 20px 24px; overflow-x: auto; tab-size: 2; line-height: 1.8}
+pre code {font-size: 14px; overflow-wrap: normal}
+.trace {background: #ecf0f6; color: #223b58}
+.command {position: relative}
+.command pre {padding-right: 110px}
+.copy {position: absolute; top: 12px; right: 12px; color: white; background: #2b4058; border: 1px solid #576c87; font-size: 12px; border-radius: 5px; padding: 6px 10px}
+.copy:hover {background: #365278}
+aside {padding: 18px 23px; background: #eaf0ff; border-left: 3px solid var(--blue); color: #20385d; margin-top: 24px; font-size: 15px}
+aside strong {display: block; margin-bottom: 3px}
+.fields {background: #fff; border: 1px solid var(--border); padding: 8px 24px; margin-top: 24px; border-radius: 8px}
+dl {display: grid; grid-template-columns: 225px auto}
+dt, dd {border-bottom: 1px solid var(--border); padding: 14px 0}
+dt {color: #234497; line-height: 1.9}
+dt:last-of-type, dd:last-of-type {border: 0}
+.compare {display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 24px 0 12px}
+article {border-top: 1px solid #a8b8cc; padding: 19px 0 6px}
+details {margin-top: 28px; border-block: 1px solid var(--border); padding: 17px 0}
+summary {font-weight: 600; color: var(--blue)}
+details[open] summary {margin-bottom: 14px}
+footer {background: white; border-top: 1px solid var(--border)}
+footer .wrap {gap: 25px; padding: 25px 0}
+footer strong {margin-right: auto}
+@media(max-width:880px) {
+  .bar {gap: 16px}
+  nav {gap: 16px}
+  .repo {padding-left: 15px}
+  .lab {grid-template-columns: 1fr}
+  figure {border-right: none; border-bottom: 1px solid var(--border)}
+  figure svg {max-width: 460px; margin: auto}
+  .outcome {padding: 21px 26px}
+  #explanation {min-height: 0}
+  .wide {display: none}
+  .pipeline {grid-template-columns: 1fr; gap: 6px}
+  .pipeline div {padding: 14px 20px; border-left: 3px solid var(--blue); border-top: none}
+  .pipeline strong {display: inline; margin-left: 15px}
+  .pipeline b {transform: rotate(90deg); justify-self: center; line-height: 1}
+}
+@media(max-width:720px) {
+  :root {font-size: 15px; scroll-padding-top: 114px}
+  .bar {flex-wrap: wrap; justify-content: space-between; height: auto; gap: 0; padding: 10px 0}
+  .bar .logo {font-size: 20px}
+  .logo img {width: 27px; height: 27px}
+  .repo {border: 0; padding: 0}
+  nav {order: 3; width: 100%; margin-top: 10px; justify-content: space-between; gap: 6px}
+  .bar nav a {font-size: clamp(11px,3.2vw,14px)}
+  .intro {padding: 35px 0}
+  .lead {font-size: 15px}
+  .eyebrow {font-size: 11px; letter-spacing: .065em}
+  h1 {font-size: clamp(21px,5.95vw,33px)}
+  h2 {font-size: 24px}
+  h3 {font-size: 19px}
+  section {padding: 42px 0}
+  .demo {margin-top: 20px}
+  .demo-head, .demo-foot {flex-direction: column; align-items: stretch; padding: 15px 16px; gap: 10px}
+  .segmented label {flex: 1; text-align: center}
+  .demo-head h2 {font-size: 16px}
+  .demo-head h2 code {font-size: 13px}
+  .outcome {padding: 18px 16px}
+  .outcome h3 {font-size: 17px}
+  table, tbody th {font-size: 13px}
+  .modes {font-size: 13px; gap: 11px; flex-wrap: wrap}
+  .modes legend {width: 100%}
+  .demo-foot a {font-size: 13px}
+  .fields {padding: 12px 16px}
+  dl, .compare {display: block}
+  dt {border: none; padding: 8px 0 0; font-weight: bold}
+  dd {padding: 4px 0 10px}
+  .command pre {padding: 50px 16px 14px}
+  pre code {font-size: 13px}
+  .trace {padding: 14px}
+  .copy {top: 8px}
+  footer .wrap {gap: 12px; flex-wrap: wrap}
+  footer a {font-size: 12px}
+}
+@media(max-width:480px) {
+  figure {padding-inline: 1%}
+  figure svg g[font-size="13"] {font-size: 16px}
+  figure svg g[font-size="14"] {font-size: 17px}
+  figure svg g[font-size="18"] {font-size: 20px}
+  figure svg text[font-size="11"] {font-size: 13px}
+  .outcome h3 {font-size: clamp(15px,4.5vw,17px)}
+}

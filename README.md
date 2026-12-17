@@ -2,7 +2,7 @@
 
 CUE で記述したネットワーク設計を比較し、変更で生じる転送と基準要件への違反を方向ごとに報告する v0.5 の参照実装です。1 ポートの VLAN を変更する例では、転送が増える 4 方向のうち 2 方向が分離違反、残る 2 方向は要件の対象外です。
 
-[仕様書](specification.md) ・ [検証サンプルの記録](validation.md) ・ [実測方法](measurement/README.md) ・ [開発規約](AGENTS.md)
+[使い方と対話式の変更例](https://azishio.github.io/hnd/) ・ [仕様書](specification.md) ・ [検証サンプルの記録](validation.md) ・ [実測方法](measurement/README.md) ・ [開発規約](AGENTS.md)
 
 ## 最初の検証
 
@@ -57,3 +57,6 @@ mise --env lab run clab
 ## 開発
 
 すべてのコミットに Conventional Commits を必須とします。[AGENTS.md](AGENTS.md) に書式と検証手順を定めています。`mise run commits` で履歴を確認できます。
+
+
+コード、説明ページ、コミット履歴の一括検査は `mise run check`、説明ページのローカル確認は `mise run serve`（http://127.0.0.1:3000/）を使用します。GitHub Actions は push と PR ごとに Conventional Commits、検算と回帰テスト、containerlab の構成、公開ファイルを検査します。main の検査が成功したら [docs/](docs/) を GitHub Pages に配信します。
