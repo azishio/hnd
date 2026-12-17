@@ -1,0 +1,992 @@
+[
+  {
+    "kind": "responsibility",
+    "scope": "/branch",
+    "id": "obj1",
+    "spec": {
+      "owner": "campus",
+      "endpoint": "leaf.eth2",
+      "bindings": [
+        {
+          "id": "management",
+          "vlan": "mgmt",
+          "vid": 120
+        }
+      ],
+      "requiresTags": [
+        120
+      ],
+      "network": "lan"
+    }
+  },
+  {
+    "kind": "topology",
+    "scope": "/branch:lan",
+    "id": "link1",
+    "spec": {
+      "layer": "l2",
+      "from": "leaf.eth1",
+      "to": "h1.eth1",
+      "direction": "both",
+      "supports": [
+        "cabling/#line1"
+      ],
+      "kind": "ethernet",
+      "services": [
+        {
+          "id": "staff",
+          "from": "corp",
+          "to": "employees"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "equipment",
+    "scope": "/branch",
+    "id": "obj3",
+    "spec": {
+      "site": "branch",
+      "building": "A",
+      "floor": "2F",
+      "rack": "R1",
+      "chassis": "sw01",
+      "slot": "S1",
+      "port": "p1",
+      "logicalNodes": [
+        "leaf"
+      ],
+      "powerFeeds": [
+        "feedA",
+        "feedB"
+      ],
+      "model": "lab-switch",
+      "os": "lab-1"
+    }
+  },
+  {
+    "kind": "cable",
+    "scope": "/branch",
+    "id": "obj4",
+    "spec": {
+      "from": "leaf.p1",
+      "to": "spine.p1",
+      "medium": "SMF",
+      "optics": "LR",
+      "strands": [
+        "A1",
+        "A2"
+      ],
+      "patchPath": [
+        "panel1",
+        "panel2"
+      ],
+      "breakout": "1x100G",
+      "speedBps": 100000000000,
+      "fec": "rs",
+      "mtu": 9100,
+      "enabled": true
+    }
+  },
+  {
+    "kind": "resource",
+    "scope": "/branch",
+    "id": "obj5",
+    "spec": {
+      "target": "sw01",
+      "unit": "W",
+      "resource": "poe",
+      "capacity": 200,
+      "allocations": [
+        {
+          "id": "ap1",
+          "amount": 30
+        }
+      ],
+      "scenario": "feedA-down",
+      "source": "inventory-01"
+    }
+  },
+  {
+    "kind": "aggregation",
+    "scope": "/branch",
+    "id": "obj6",
+    "spec": {
+      "members": [
+        "sw1.p1",
+        "sw2.p1"
+      ],
+      "minLinks": 1,
+      "lacp": "active",
+      "mlagPair": [
+        "sw1",
+        "sw2"
+      ],
+      "peerLink": "peer1",
+      "keepalive": "ka1",
+      "stack": "stackA"
+    }
+  },
+  {
+    "kind": "failure-domain",
+    "scope": "/branch",
+    "id": "duct-diversity",
+    "spec": {
+      "members": [
+        "wanA",
+        "wanB"
+      ],
+      "minSurvivors": 1,
+      "risks": [
+        {
+          "id": "wanA",
+          "domains": [
+            "duct:west",
+            "power:p1"
+          ]
+        },
+        {
+          "id": "wanB",
+          "domains": [
+            "duct:east"
+          ]
+        }
+      ],
+      "disjointBy": [
+        "duct"
+      ],
+      "failed": [
+        "duct:west"
+      ],
+      "complete": true
+    }
+  },
+  {
+    "kind": "vlan",
+    "scope": "/branch:lan",
+    "id": "staff",
+    "spec": {
+      "vid": 10,
+      "bridge": "br0",
+      "name": "Employee",
+      "externalNames": [
+        {
+          "id": "br0",
+          "name": "STAFF"
+        }
+      ],
+      "accessPorts": [
+        "leaf.eth1",
+        "leaf.eth2"
+      ],
+      "rxTagged": [
+        "leaf.up"
+      ],
+      "txTagged": [
+        "leaf.up"
+      ],
+      "untagged": [
+        "leaf.eth1",
+        "leaf.eth2",
+        "leaf.native"
+      ],
+      "nativePorts": [
+        "leaf.native"
+      ],
+      "publishedAs": "employee"
+    }
+  },
+  {
+    "kind": "tag-rewrite",
+    "scope": "/branch:lan",
+    "id": "obj9",
+    "spec": {
+      "port": "pe.p1",
+      "direction": "ingress",
+      "inputTags": [
+        120
+      ],
+      "outputTags": [
+        500,
+        120
+      ],
+      "operation": "push",
+      "reverseRule": "pop1",
+      "mtu": 1526
+    }
+  },
+  {
+    "kind": "stp",
+    "scope": "/branch:lan",
+    "id": "obj10",
+    "spec": {
+      "protocol": "mstp",
+      "region": "campus",
+      "revision": 2,
+      "instance": 1,
+      "vlans": [
+        "staff"
+      ],
+      "priority": 4096,
+      "ports": [
+        "leaf.p1"
+      ],
+      "edge": true,
+      "bpduGuard": true,
+      "rootGuard": false,
+      "lldp": true
+    }
+  },
+  {
+    "kind": "ip-interface",
+    "scope": "/branch:lan:leaf",
+    "id": "obj11",
+    "spec": {
+      "vrf": "blue",
+      "kind": "svi",
+      "vlan": "staff",
+      "lowerPort": "leaf.lag1",
+      "addresses": [
+        "192.0.2.1/24",
+        "2001:db8::1/64"
+      ],
+      "mtu": 1500,
+      "scope": "link"
+    }
+  },
+  {
+    "kind": "ipam",
+    "scope": "/branch",
+    "id": "obj12",
+    "spec": {
+      "space": "tenantA",
+      "prefix": "192.0.2.0/24",
+      "parent": "site1",
+      "pool": [
+        "192.0.2.10",
+        "192.0.2.99"
+      ],
+      "reservations": [
+        "192.0.2.14"
+      ],
+      "exclusions": [
+        "192.0.2.12"
+      ],
+      "allocation": "192.0.2.14",
+      "owner": "h1",
+      "shareReason": "vip",
+      "vrf": "blue"
+    }
+  },
+  {
+    "kind": "source-guard",
+    "scope": "/branch:lan:leaf:eth1",
+    "id": "obj13",
+    "spec": {
+      "port": "leaf.eth1",
+      "vlan": "mgmt",
+      "family": "ipv4",
+      "match": "ip-mac",
+      "sources": [
+        "static"
+      ],
+      "bindings": [
+        {
+          "id": "host",
+          "ip": "192.0.2.10",
+          "mac": "02:00:00:00:00:10"
+        }
+      ],
+      "unbound": "deny",
+      "method": "ipsg",
+      "exceptions": [
+        "dhcp"
+      ]
+    }
+  },
+  {
+    "kind": "first-hop-security",
+    "scope": "/branch:lan",
+    "id": "obj14",
+    "spec": {
+      "port": "leaf.eth1",
+      "vlans": [
+        "staff"
+      ],
+      "feature": "dhcp-snooping",
+      "family": "ipv4",
+      "trusted": false,
+      "bindingSource": "dhcp",
+      "limit": 3,
+      "keyRef": "keys/macsec1"
+    }
+  },
+  {
+    "kind": "attachment",
+    "scope": "/branch",
+    "id": "obj15",
+    "spec": {
+      "network": "lan",
+      "port": "leaf.eth1",
+      "subject": "phone",
+      "role": "voice",
+      "identityRef": "cert:phone",
+      "when": "authenticated",
+      "result": "voice-access",
+      "validSeconds": 3600
+    }
+  },
+  {
+    "kind": "aaa",
+    "scope": "/branch",
+    "id": "obj16",
+    "spec": {
+      "port": "leaf.eth1",
+      "methods": [
+        "dot1x",
+        "mab"
+      ],
+      "eap": "tls",
+      "servers": [
+        "r1",
+        "r2"
+      ],
+      "outcomes": [
+        {
+          "id": "reject",
+          "result": "deny"
+        },
+        {
+          "id": "all-down",
+          "result": "isolate"
+        }
+      ],
+      "reauthSeconds": 3600,
+      "coa": true
+    }
+  },
+  {
+    "kind": "authorization",
+    "scope": "/branch",
+    "id": "employee",
+    "spec": {
+      "network": "lan",
+      "bridge": "br1",
+      "role": "employee",
+      "egressVlanName": "STAFF",
+      "tagged": true,
+      "vlan": "staff",
+      "aclRef": "employee-in",
+      "groupTag": "g10",
+      "isolation": "quarantine"
+    }
+  },
+  {
+    "kind": "wlan",
+    "scope": "/branch",
+    "id": "corp",
+    "spec": {
+      "network": "lan",
+      "vlan": "staff",
+      "apPort": "leaf.ap1",
+      "switching": "central",
+      "localEgress": "tagged",
+      "ssid": "Campus",
+      "apGroup": "floor2",
+      "auth": "eap-tls",
+      "cipher": "ccmp",
+      "pmf": "required",
+      "termination": "wlcA"
+    }
+  },
+  {
+    "kind": "radio",
+    "scope": "/branch",
+    "id": "obj19",
+    "spec": {
+      "apGroup": "floor2",
+      "band": "5GHz",
+      "region": "JP",
+      "widthMHz": 40,
+      "txDbm": 12,
+      "mobility": "campus",
+      "controllers": [
+        "wlcA",
+        "wlcB"
+      ],
+      "anchor": "gw1"
+    }
+  },
+  {
+    "kind": "static-and-pbr",
+    "scope": "/branch:lan:leaf",
+    "id": "obj20",
+    "spec": {
+      "vrf": "blue",
+      "family": "ipv4",
+      "destination": "0.0.0.0/0",
+      "nextHops": [
+        {
+          "id": "nh1",
+          "address": "192.0.2.1",
+          "weight": 1,
+          "port": "transit"
+        }
+      ],
+      "preference": 10,
+      "discard": false,
+      "selector": "from-branch",
+      "priority": 20
+    }
+  },
+  {
+    "kind": "igp",
+    "scope": "/branch:lan:leaf",
+    "id": "obj21",
+    "spec": {
+      "protocol": "ospf",
+      "port": "wan0",
+      "vrf": "blue",
+      "area": "0.0.0.0",
+      "cost": 10,
+      "passive": false,
+      "bfd": true,
+      "authRef": "keys/ospf"
+    }
+  },
+  {
+    "kind": "bgp-session",
+    "scope": "/branch:lan",
+    "id": "obj22",
+    "spec": {
+      "endpoint": "a.transit",
+      "vrf": "blue",
+      "localIP": "192.0.2.10",
+      "peerIP": "192.0.2.11",
+      "localAS": 64512,
+      "peerAS": 64513,
+      "peerEnd": "ab-b",
+      "families": [
+        {
+          "id": "ipv4-unicast",
+          "importPolicy": "denyAll",
+          "exportPolicy": "sendSite"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "bgp-options",
+    "scope": "/branch:lan",
+    "id": "obj23",
+    "spec": {
+      "session": "ab",
+      "group": "core",
+      "rrClient": true,
+      "multihop": 3,
+      "originate": [
+        "198.51.100.0/24"
+      ],
+      "nextHopSelf": true,
+      "maxPrefixes": 200,
+      "rpkiPolicy": "drop-invalid",
+      "localPref": 120
+    }
+  },
+  {
+    "kind": "route-policy",
+    "scope": "/branch:lan",
+    "id": "sendSite",
+    "spec": {
+      "terms": [
+        {
+          "id": "office",
+          "prefix": "198.51.100.0/24",
+          "minLen": 24,
+          "maxLen": 25,
+          "action": "accept"
+        }
+      ],
+      "otherwise": "reject",
+      "fromProtocol": "static",
+      "toProtocol": "bgp",
+      "sourceVRF": "office",
+      "targetVRF": "dmz",
+      "aggregate": "198.51.100.0/24"
+    }
+  },
+  {
+    "kind": "gateway-ha",
+    "scope": "/branch:lan",
+    "id": "obj25",
+    "spec": {
+      "protocol": "vrrp",
+      "group": 10,
+      "vips": [
+        "192.0.2.254"
+      ],
+      "participants": [
+        {
+          "id": "r1",
+          "priority": 120,
+          "track": "uplink1",
+          "decrement": 30
+        },
+        {
+          "id": "r2",
+          "priority": 110,
+          "track": "uplink2",
+          "decrement": 30
+        }
+      ],
+      "preempt": true
+    }
+  },
+  {
+    "kind": "multicast",
+    "scope": "/branch:lan",
+    "id": "obj26",
+    "spec": {
+      "vrf": "blue",
+      "family": "ipv4",
+      "vlans": [
+        "staff"
+      ],
+      "snooping": true,
+      "querier": "sw1",
+      "protocols": [
+        "igmp",
+        "pim-sm"
+      ],
+      "rp": "192.0.2.1",
+      "ssm": [
+        "232.0.0.0/8"
+      ],
+      "groups": [
+        "239.10.0.0/16"
+      ],
+      "sources": [
+        "198.51.100.0/24"
+      ],
+      "boundary": "border"
+    }
+  },
+  {
+    "kind": "wan",
+    "scope": "/branch",
+    "id": "obj27",
+    "spec": {
+      "site": "branch",
+      "circuit": "wanA",
+      "provider": "ispA",
+      "ce": "r1",
+      "pe": "p1",
+      "speedBps": 1000000000,
+      "sla": "silver",
+      "service": "l3vpn",
+      "vpn": "corp",
+      "role": "spoke"
+    }
+  },
+  {
+    "kind": "vpn-route",
+    "scope": "/branch:lan:leaf",
+    "id": "obj28",
+    "spec": {
+      "vrf": "branch",
+      "rd": "64512:1",
+      "importRT": [
+        "64512:100"
+      ],
+      "exportRT": [
+        "64512:300"
+      ],
+      "siteRole": "spoke",
+      "candidates": [
+        {
+          "id": "west",
+          "rd": "64512:12",
+          "prefix": "198.51.100.0/24",
+          "rt": [
+            "64512:200"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "tunnel",
+    "scope": "/branch",
+    "id": "obj29",
+    "spec": {
+      "protocol": "ipsec",
+      "local": "r1.wan",
+      "remote": "r2.wan",
+      "innerVRF": "blue",
+      "outerVRF": "wan",
+      "selectors": [
+        "office-to-dc"
+      ],
+      "cryptoProfile": "site-policy",
+      "keyRef": "keys/site",
+      "mtu": 1400,
+      "ikeVersion": 2
+    }
+  },
+  {
+    "kind": "path-selection",
+    "scope": "/branch",
+    "id": "obj30",
+    "spec": {
+      "application": "voice",
+      "candidates": [
+        {
+          "id": "primary",
+          "circuit": "wanA"
+        },
+        {
+          "id": "alt",
+          "circuit": "wanB"
+        }
+      ],
+      "maxLatencyMs": 100,
+      "maxJitterMs": 30,
+      "maxLossPct": 1,
+      "fallback": "drop",
+      "srPolicy": "east"
+    }
+  },
+  {
+    "kind": "evpn",
+    "scope": "/branch:lan",
+    "id": "obj31",
+    "spec": {
+      "evi": "tenant1",
+      "bridgeDomain": "bd1",
+      "vteps": [
+        "vtep1",
+        "vtep2"
+      ],
+      "underlay": "fabric",
+      "vlans": [
+        "staff"
+      ],
+      "l2Vni": 5001,
+      "l3Vni": 9001,
+      "vrf": "blue",
+      "irb": "symmetric",
+      "esi": "00:00:00:00:00:00:00:00:00:01",
+      "redundancy": "all-active",
+      "bum": "ingress-replication"
+    }
+  },
+  {
+    "kind": "cloud",
+    "scope": "/branch",
+    "id": "obj32",
+    "spec": {
+      "account": "lab",
+      "region": "r1",
+      "zone": "az1",
+      "network": "vpcA",
+      "subnets": [
+        "netA"
+      ],
+      "connection": "tgwA",
+      "association": "table1",
+      "propagatesTo": [
+        "table1",
+        "table2"
+      ],
+      "peer": "vpn1"
+    }
+  },
+  {
+    "kind": "workload",
+    "scope": "/branch",
+    "id": "obj33",
+    "spec": {
+      "namespace": "teamA",
+      "selector": "app=web",
+      "network": "backend",
+      "vswitch": "vs1",
+      "portGroup": "prod",
+      "vnic": "nic1",
+      "cni": "test-cni",
+      "pods": [
+        "web1"
+      ],
+      "services": [
+        "public"
+      ],
+      "policies": [
+        "ingress-web"
+      ]
+    }
+  },
+  {
+    "kind": "acl",
+    "scope": "/branch:lan",
+    "id": "web",
+    "spec": {
+      "target": "leaf.p1",
+      "direction": "ingress",
+      "terms": [
+        {
+          "id": "https",
+          "src": "staff",
+          "dst": "vip",
+          "protocol": "tcp",
+          "dstPorts": [
+            443
+          ],
+          "action": "accept",
+          "schedule": "office"
+        }
+      ],
+      "otherwise": "reject",
+      "sourceZone": "inside",
+      "destinationZone": "dmz"
+    }
+  },
+  {
+    "kind": "firewall",
+    "scope": "/branch",
+    "id": "perimeter",
+    "spec": {
+      "fromZone": "wan",
+      "toZone": "dmz",
+      "stateful": true,
+      "acl": "web",
+      "addressStage": "pre-nat",
+      "zoneStage": "post-nat",
+      "initiator": "client",
+      "returnPolicy": "established",
+      "syncPeer": "fw2",
+      "symmetric": true
+    }
+  },
+  {
+    "kind": "nat",
+    "scope": "/branch",
+    "id": "obj36",
+    "spec": {
+      "target": "perimeter",
+      "kind": "dnat",
+      "order": 10,
+      "original": {
+        "address": "192.0.2.80",
+        "port": 443
+      },
+      "translated": {
+        "address": "198.51.100.80",
+        "port": 8443
+      },
+      "pool": "dmz",
+      "protocol": "tcp",
+      "matchStage": "pre-nat"
+    }
+  },
+  {
+    "kind": "service-chain",
+    "scope": "/branch",
+    "id": "obj37",
+    "spec": {
+      "selector": "public-web",
+      "direction": "forward",
+      "hops": [
+        "fw",
+        "waf",
+        "proxy"
+      ],
+      "onFailure": "drop",
+      "reverseHops": [
+        "proxy",
+        "fw"
+      ]
+    }
+  },
+  {
+    "kind": "remote-access",
+    "scope": "/branch",
+    "id": "obj38",
+    "spec": {
+      "subject": "contractor",
+      "devicePolicy": "managed",
+      "idp": "idp1",
+      "mfa": true,
+      "mode": "vpn",
+      "pool": "remote",
+      "routes": [
+        "198.51.100.0/24"
+      ],
+      "dns": [
+        "resolver1"
+      ],
+      "splitTunnel": true
+    }
+  },
+  {
+    "kind": "proxy",
+    "scope": "/branch",
+    "id": "obj39",
+    "spec": {
+      "vip": "192.0.2.80",
+      "port": 443,
+      "sni": "www.example.test",
+      "host": "www.example.test",
+      "path": "/api",
+      "tlsMode": "reencrypt",
+      "backends": [
+        {
+          "id": "up1",
+          "address": "198.51.100.80",
+          "port": 8443,
+          "weight": 5
+        }
+      ],
+      "healthPath": "/healthz",
+      "clientIP": "forwarded",
+      "certificateRef": "pki/web"
+    }
+  },
+  {
+    "kind": "ddi",
+    "scope": "/branch",
+    "id": "obj40",
+    "spec": {
+      "service": "dhcp4",
+      "vrf": "blue",
+      "servers": [
+        "dhcp01"
+      ],
+      "relay": "gw1",
+      "pool": "staff",
+      "options": [
+        {
+          "id": "dns",
+          "value": "192.0.2.53"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "device-management",
+    "scope": "/branch:lan:leaf",
+    "id": "obj41",
+    "spec": {
+      "vrf": "oob",
+      "sources": [
+        "admin"
+      ],
+      "protocols": [
+        "ssh",
+        "gnmi"
+      ],
+      "authOrder": [
+        "tacacs",
+        "local"
+      ],
+      "roles": [
+        "netops"
+      ],
+      "aaa": "auth1",
+      "controlPolicy": "copp",
+      "sourcePort": "mgmt0",
+      "outOfBand": true
+    }
+  },
+  {
+    "kind": "bootstrap",
+    "scope": "/branch",
+    "id": "obj42",
+    "spec": {
+      "client": "leaf",
+      "service": "ntp",
+      "via": "oob",
+      "servers": [
+        "time1",
+        "time2"
+      ],
+      "requires": [
+        "dns",
+        "pki"
+      ],
+      "trustRef": "trust/ca",
+      "credentialRef": "keys/ntp",
+      "phase": "boot"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "scope": "/branch",
+    "id": "obj43",
+    "spec": {
+      "source": "leaf.mgmt",
+      "target": "collector1",
+      "protocol": "gnmi",
+      "mode": "periodic",
+      "periodMs": 10000,
+      "vrf": "oob",
+      "tls": true,
+      "paths": [
+        "interfaces"
+      ],
+      "samplingRatio": 100
+    }
+  },
+  {
+    "kind": "qos",
+    "scope": "/branch:lan",
+    "id": "obj44",
+    "spec": {
+      "target": "leaf.up",
+      "direction": "egress",
+      "trust": "dscp",
+      "classes": [
+        {
+          "id": "voice",
+          "dscp": 46,
+          "pcp": 5,
+          "queue": 5,
+          "guaranteedBps": 1000000,
+          "limitBps": 5000000,
+          "ecn": false,
+          "pfc": false
+        }
+      ],
+      "scheduling": "priority",
+      "shapeBps": 100000000,
+      "policeBps": 120000000
+    }
+  },
+  {
+    "kind": "lifecycle",
+    "scope": "/branch",
+    "id": "obj45",
+    "spec": {
+      "revision": "rev-b",
+      "targets": [
+        "leaf"
+      ],
+      "template": "campus",
+      "platform": "linux",
+      "os": "lab",
+      "stages": [
+        {
+          "id": "phase1",
+          "scenario": "migration",
+          "checks": [
+            "mgmt-access"
+          ]
+        }
+      ],
+      "snapshotRef": "obs/01",
+      "observedAt": "2026-12-17T00:00:00Z",
+      "origin": "lab",
+      "missing": [
+        "control-state"
+      ]
+    }
+  }
+]

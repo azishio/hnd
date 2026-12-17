@@ -1,0 +1,828 @@
+[
+  {
+    "kind": "responsibility",
+    "area": "物理構成と可用性",
+    "title": "責任境界と公開契約",
+    "path": "exports",
+    "scope": "module",
+    "required": [
+      "endpoint",
+      "bindings",
+      "network"
+    ],
+    "rule": "再公開の循環・型・サービス名・保証するタグを照合",
+    "lab": "展開",
+    "evidence": "公開名から実体への追跡",
+    "criteria": "内部の改名、公開契約の変更、未対応の共通タグを区別",
+    "functions": "モジュール、担当、公開端点、再公開、リンク上のサービス対応",
+    "schemaRef": "record.schema.json#/$defs/responsibility"
+  },
+  {
+    "kind": "topology",
+    "area": "物理構成と可用性",
+    "title": "トポロジーと依存",
+    "path": "networks.links",
+    "scope": "network",
+    "required": [
+      "layer",
+      "from",
+      "to",
+      "direction",
+      "services"
+    ],
+    "rule": "接続の重複、支持関係の循環、片方向化",
+    "lab": "変換例",
+    "evidence": "ノード、リンク、データ IF の一致",
+    "criteria": "接続先の交換、利用する物理回線の変更",
+    "functions": "ノード、ポート、単方向・双方向リンク、物理と論理の対応、下位層への依存",
+    "schemaRef": "record.schema.json#/$defs/topology"
+  },
+  {
+    "kind": "equipment",
+    "area": "物理構成と可用性",
+    "title": "機器と実装位置",
+    "path": "profiles.physical.devices",
+    "scope": "module",
+    "required": [
+      "site",
+      "chassis"
+    ],
+    "rule": "配置の変化、異なる論理ノードの同一筐体への集中",
+    "lab": "静的",
+    "evidence": "設備台帳との照合",
+    "criteria": "同じ筐体に冗長系が集中",
+    "functions": "site・建屋・ラック、筐体・スロット・ポート、物理機器と論理ノードの対応",
+    "schemaRef": "record.schema.json#/$defs/equipment"
+  },
+  {
+    "kind": "cable",
+    "area": "物理構成と可用性",
+    "title": "物理回線",
+    "path": "profiles.physical.cables",
+    "scope": "module",
+    "required": [
+      "from",
+      "to",
+      "medium"
+    ],
+    "rule": "端点の能力、経由順、実効 MTU の不整合",
+    "lab": "代替",
+    "evidence": "veth で接続・MTU のみ検査",
+    "criteria": "端点間の条件不一致、途中の結線変更",
+    "functions": "媒体、光モジュール、芯線・パッチ盤、breakout、速度・FEC・MTU・管理状態",
+    "schemaRef": "record.schema.json#/$defs/cable"
+  },
+  {
+    "kind": "resource",
+    "area": "物理構成と可用性",
+    "title": "電源と資源",
+    "path": "profiles.physical.budgets",
+    "scope": "module",
+    "required": [
+      "target",
+      "unit",
+      "capacity",
+      "allocations"
+    ],
+    "rule": "障害時を含む容量と要求の総和を比較",
+    "lab": "静的",
+    "evidence": "電源・TCAM・FIB の根拠値",
+    "criteria": "電源喪失時の容量不足、上限不明",
+    "functions": "給電系統、PoE 供給枠と要求、ポート・TCAM・経路表の上限と根拠",
+    "schemaRef": "record.schema.json#/$defs/resource"
+  },
+  {
+    "kind": "aggregation",
+    "area": "物理構成と可用性",
+    "title": "集約と装置冗長",
+    "path": "profiles.physical.bundles",
+    "scope": "module",
+    "required": [
+      "members",
+      "minLinks"
+    ],
+    "rule": "残存本数と peer link の独立性",
+    "lab": "NOS",
+    "evidence": "メンバー喪失後の集約状態",
+    "criteria": "1台停止時の残存本数、冗長制御の依存喪失",
+    "functions": "LAG、LACP、最小メンバー数、MLAG ペア、peer link、keepalive、スタック",
+    "schemaRef": "record.schema.json#/$defs/aggregation"
+  },
+  {
+    "kind": "failure-domain",
+    "area": "物理構成と可用性",
+    "title": "障害ドメイン",
+    "path": "profiles.physical.circuits",
+    "scope": "module",
+    "required": [
+      "members",
+      "minSurvivors"
+    ],
+    "rule": "資源種別ごとの分散と、故障集合ごとの残存数を別々に検査",
+    "lab": "静的",
+    "evidence": "故障集合ごとの生存判定",
+    "criteria": "2回線が同じ管路を共有",
+    "functions": "回線と管路・局舎・電源・AZ の多対多所属、SRLG、同時障害、必要生存数",
+    "schemaRef": "record.schema.json#/$defs/failure-domain"
+  },
+  {
+    "kind": "vlan",
+    "area": "有線 LAN とアドレス管理",
+    "title": "VLAN・PVLAN",
+    "path": "networks.vlans",
+    "scope": "network",
+    "required": [
+      "vid",
+      "bridge"
+    ],
+    "rule": "タグ、分類、所属、対応する公開契約を比較",
+    "lab": "変換例",
+    "evidence": "access の所属、両方向の許可・分離",
+    "criteria": "直接転送の許可増減、タグの欠落",
+    "functions": "access、trunk、native、受信分類・送出形式、primary・secondary、公開名",
+    "schemaRef": "record.schema.json#/$defs/vlan"
+  },
+  {
+    "kind": "tag-rewrite",
+    "area": "有線 LAN とアドレス管理",
+    "title": "タグ変換と多重化",
+    "path": "profiles.ethernet.rewrites",
+    "scope": "network",
+    "required": [
+      "port",
+      "direction",
+      "inputTags",
+      "outputTags"
+    ],
+    "rule": "タグ列の対応と復路の整合性、付加長を検査",
+    "lab": "NOS",
+    "evidence": "タグ列とカウンタの観測",
+    "criteria": "QinQ の内側タグが異なるサービスへ流出",
+    "functions": "受信タグ列、外側・内側の対応、push・pop・置換、逆方向の規則、MTU",
+    "schemaRef": "record.schema.json#/$defs/tag-rewrite"
+  },
+  {
+    "kind": "stp",
+    "area": "有線 LAN とアドレス管理",
+    "title": "ループ防止と隣接",
+    "path": "profiles.ethernet.trees",
+    "scope": "network",
+    "required": [
+      "protocol",
+      "ports"
+    ],
+    "rule": "MST 領域・VLAN 対応・保護解除を比較",
+    "lab": "NOS",
+    "evidence": "root・転送ポートの状態",
+    "criteria": "保護解除、ルート候補や MST 所属変更",
+    "functions": "STP・RSTP・MST、リージョンと VLAN 対応、優先度、edge、BPDU・root guard、LLDP",
+    "schemaRef": "record.schema.json#/$defs/stp"
+  },
+  {
+    "kind": "ip-interface",
+    "area": "有線 LAN とアドレス管理",
+    "title": "IP と VRF",
+    "path": "networks.nodes.ports",
+    "scope": "node",
+    "required": [
+      "vrf",
+      "kind"
+    ],
+    "rule": "IF の VRF・AF・下位終端を検査",
+    "lab": "代替",
+    "evidence": "ホストの固定 IPv4 のみ例で使用",
+    "criteria": "SVI の移設で所属 VRF が変化",
+    "functions": "IPv4・IPv6、SVI、サブ IF、ループバック、unnumbered、VRF、リンクローカルのスコープ",
+    "schemaRef": "record.schema.json#/$defs/ip-interface"
+  },
+  {
+    "kind": "ipam",
+    "area": "有線 LAN とアドレス管理",
+    "title": "IPAM",
+    "path": "profiles.ipam.allocations",
+    "scope": "module",
+    "required": [
+      "space",
+      "prefix"
+    ],
+    "rule": "アドレス空間内の包含、予約・重複と共有理由",
+    "lab": "静的",
+    "evidence": "割当台帳の比較",
+    "criteria": "同じ空間での重複と別テナントでの再利用を区別",
+    "functions": "アドレス空間、親プレフィックス、プール、予約・除外、端末割当、VIP・anycast 共有理由",
+    "schemaRef": "record.schema.json#/$defs/ipam"
+  },
+  {
+    "kind": "source-guard",
+    "area": "有線 LAN とアドレス管理",
+    "title": "送信元の正当性",
+    "path": "networks.nodes.ports.sourceGuard",
+    "scope": "port",
+    "required": [
+      "port",
+      "vlan",
+      "family",
+      "match",
+      "sources",
+      "unbound"
+    ],
+    "rule": "IP と MAC の組、情報源、方式の同等性を検査",
+    "lab": "NOS",
+    "evidence": "登録・未登録のテストと拒否計数",
+    "criteria": "要件を保ちながら IPSG から PACL に切り替え",
+    "functions": "VLAN・IP ファミリーごとの制限、静的な IP・MAC の組、未登録時の動作、実現方式",
+    "schemaRef": "record.schema.json#/$defs/source-guard"
+  },
+  {
+    "kind": "first-hop-security",
+    "area": "有線 LAN とアドレス管理",
+    "title": "端末保護と信頼境界",
+    "path": "profiles.ethernet.guards",
+    "scope": "network",
+    "required": [
+      "port",
+      "feature",
+      "trusted"
+    ],
+    "rule": "機能別・AF 別の信頼ポート拡大を検出",
+    "lab": "NOS",
+    "evidence": "DHCP・ARP・RA 等の機能別試験",
+    "criteria": "IPv4 だけ保護された端末、信頼ポートの拡大",
+    "functions": "DHCP snooping、DAI、port security、MACsec、RA Guard、DHCPv6 Shield の適用点と信頼境界",
+    "schemaRef": "record.schema.json#/$defs/first-hop-security"
+  },
+  {
+    "kind": "attachment",
+    "area": "認証と無線 LAN",
+    "title": "端末の接続条件",
+    "path": "profiles.access.attachments",
+    "scope": "module",
+    "required": [
+      "port",
+      "subject",
+      "when"
+    ],
+    "rule": "スコープ・ネットワーク・ポート・主体・条件ごとに認可結果を比較し、重複を拒否",
+    "lab": "代替",
+    "evidence": "端末別の条件を固定して再現",
+    "criteria": "IP 電話と背後の PC の一方だけ所属変更",
+    "functions": "端末・ロール・データ／音声の別、1ポート複数端末、MAC や証明書による識別条件",
+    "schemaRef": "record.schema.json#/$defs/attachment"
+  },
+  {
+    "kind": "aaa",
+    "area": "認証と無線 LAN",
+    "title": "NAC と AAA",
+    "path": "profiles.access.authentication",
+    "scope": "module",
+    "required": [
+      "methods",
+      "outcomes"
+    ],
+    "rule": "拒否・無応答・全断・復旧の分岐を分ける",
+    "lab": "外部",
+    "evidence": "認証サーバーと端末の試験記録",
+    "criteria": "AAA 全断時だけ通常業務 VLAN に入る",
+    "functions": "802.1X・EAP、MAB、RADIUS、認証順、拒否・無応答・全断・復旧、CoA、再認証",
+    "schemaRef": "record.schema.json#/$defs/aaa"
+  },
+  {
+    "kind": "authorization",
+    "area": "認証と無線 LAN",
+    "title": "認可結果",
+    "path": "profiles.access.radiusReplies",
+    "scope": "module",
+    "required": [
+      "network",
+      "bridge",
+      "role"
+    ],
+    "rule": "機器上の名前解決と認可結果の対応を確認",
+    "lab": "外部",
+    "evidence": "認証応答と適用後の所属",
+    "criteria": "機器名の改名で外部参照が切れる",
+    "functions": "ロール、動的 VLAN、機器上の VLAN 名、配布 ACL、グループタグ、隔離先",
+    "schemaRef": "record.schema.json#/$defs/authorization"
+  },
+  {
+    "kind": "wlan",
+    "area": "認証と無線 LAN",
+    "title": "無線の収容先",
+    "path": "profiles.wlan.wlans",
+    "scope": "module",
+    "required": [
+      "network",
+      "vlan",
+      "apPort",
+      "switching"
+    ],
+    "rule": "転送点の変更から必要な有線 VLAN を導出",
+    "lab": "代替",
+    "evidence": "無線部分を除き有線側だけ検査",
+    "criteria": "同じ SSID でも AP 側に必要なタグが変化",
+    "functions": "拠点・AP 群、無線 LAN ID と SSID、認証方式、暗号・PMF、割当 VLAN、ローカル／中央転送、終端",
+    "schemaRef": "record.schema.json#/$defs/wlan"
+  },
+  {
+    "kind": "radio",
+    "area": "認証と無線 LAN",
+    "title": "無線設備と移動",
+    "path": "profiles.wlan.radios",
+    "scope": "module",
+    "required": [
+      "apGroup",
+      "band",
+      "region"
+    ],
+    "rule": "適用範囲・ローミング・アンカー依存を照合",
+    "lab": "外部",
+    "evidence": "無線設備・RF 計測",
+    "criteria": "ローミング範囲や障害時の終端変更",
+    "functions": "帯域・チャネル幅・出力、規制域、RF プロファイル、モビリティ範囲、アンカー、コントローラ冗長",
+    "schemaRef": "record.schema.json#/$defs/radio"
+  },
+  {
+    "kind": "static-and-pbr",
+    "area": "経路制御とマルチキャスト",
+    "title": "静的経路・PBR",
+    "path": "profiles.routing.routes",
+    "scope": "node",
+    "required": [
+      "vrf",
+      "family",
+      "destination",
+      "nextHops"
+    ],
+    "rule": "按分・優先度、PBR 条件、破棄先を検査",
+    "lab": "NOS",
+    "evidence": "選択経路と FIB を確認",
+    "criteria": "既定経路の追加、特定送信元だけが別経路へ",
+    "functions": "VRF・AF 別の経路表、宛先、次ホップ集合、重み、優先度、破棄経路、条件付き経路選択",
+    "schemaRef": "record.schema.json#/$defs/static-and-pbr"
+  },
+  {
+    "kind": "igp",
+    "area": "経路制御とマルチキャスト",
+    "title": "IGP と障害検出",
+    "path": "profiles.routing.adjacencies",
+    "scope": "node",
+    "required": [
+      "protocol",
+      "port",
+      "vrf"
+    ],
+    "rule": "隣接条件とコスト、認証方式、障害検出を照合",
+    "lab": "NOS",
+    "evidence": "隣接確立と収束後の経路",
+    "criteria": "隣接条件の不一致、受動化の解除",
+    "functions": "OSPF・OSPFv3 の area、IS-IS の level、インターフェース、cost、passive、認証参照、BFD",
+    "schemaRef": "record.schema.json#/$defs/igp"
+  },
+  {
+    "kind": "bgp-session",
+    "area": "経路制御とマルチキャスト",
+    "title": "BGP の基本セッション",
+    "path": "networks.sessions",
+    "scope": "network",
+    "required": [
+      "endpoint",
+      "localIP",
+      "peerIP",
+      "localAS",
+      "peerAS",
+      "families"
+    ],
+    "rule": "両端 IP・AS、AF ごとの入出力ポリシーを照合",
+    "lab": "NOS",
+    "evidence": "Established と方向別の広告・受信・RIB",
+    "criteria": "送信側の許可増加と対向の取込候補を区別",
+    "functions": "端点、ローカル VRF、AS、送受信 IP、AFI/SAFI、方向別のプレフィックスフィルタ",
+    "schemaRef": "record.schema.json#/$defs/bgp-session"
+  },
+  {
+    "kind": "bgp-options",
+    "area": "経路制御とマルチキャスト",
+    "title": "BGP の追加機能",
+    "path": "profiles.routing.bgpOptions",
+    "scope": "network",
+    "required": [
+      "session"
+    ],
+    "rule": "グループ継承、優先属性、広告元を比較",
+    "lab": "NOS",
+    "evidence": "属性・経路上限・RR のクライアント範囲",
+    "criteria": "個別設定への継承、AF ごとの広告候補の変化",
+    "functions": "peer group、RR、multihop、経路生成、属性、経路数上限、RPKI 方針",
+    "schemaRef": "record.schema.json#/$defs/bgp-options"
+  },
+  {
+    "kind": "route-policy",
+    "area": "経路制御とマルチキャスト",
+    "title": "経路ポリシーと再配布",
+    "path": "networks.routePolicies",
+    "scope": "network",
+    "required": [
+      "terms",
+      "otherwise"
+    ],
+    "rule": "規則の順序、再配布境界、経路候補の増減",
+    "lab": "NOS",
+    "evidence": "経路ごとのフィルタ結果と属性",
+    "criteria": "別プロトコル由来の許可拡大、循環候補",
+    "functions": "プレフィックス・AS_PATH・community、属性操作、集約、再配布元と先、VRF 間の漏出条件",
+    "schemaRef": "record.schema.json#/$defs/route-policy"
+  },
+  {
+    "kind": "gateway-ha",
+    "area": "経路制御とマルチキャスト",
+    "title": "ゲートウェイ冗長",
+    "path": "profiles.routing.gateways",
+    "scope": "network",
+    "required": [
+      "protocol",
+      "vips",
+      "participants"
+    ],
+    "rule": "故障ごとの優先順位と仮想 IP を検査",
+    "lab": "NOS",
+    "evidence": "切替後の役割と復旧",
+    "criteria": "リンク障害後の優先順位や引継ぎ条件が変化",
+    "functions": "VRRP・HSRP、仮想 IP、優先度、プリエンプト、追跡対象、anycast GW",
+    "schemaRef": "record.schema.json#/$defs/gateway-ha"
+  },
+  {
+    "kind": "multicast",
+    "area": "経路制御とマルチキャスト",
+    "title": "マルチキャスト",
+    "path": "profiles.routing.multicast",
+    "scope": "network",
+    "required": [
+      "vrf",
+      "family",
+      "groups"
+    ],
+    "rule": "RP と送信元・配信境界の範囲を比較",
+    "lab": "NOS",
+    "evidence": "受信参加と複製先",
+    "criteria": "配信対象の拡大、RP 対象範囲の欠落",
+    "functions": "VLAN 別 snooping・querier、IGMP・MLD、VRF 別 PIM、RP・SSM、送信元とグループ、境界",
+    "schemaRef": "record.schema.json#/$defs/multicast"
+  },
+  {
+    "kind": "wan",
+    "area": "WAN・データセンター・クラウド",
+    "title": "WAN 回線と VPN",
+    "path": "profiles.wan.accesses",
+    "scope": "module",
+    "required": [
+      "site",
+      "circuit",
+      "service"
+    ],
+    "rule": "所属変更、契約帯域、事業者の共通性を比較",
+    "lab": "代替",
+    "evidence": "回線終端を模擬。SLA は外部確認",
+    "criteria": "拠点は同じでも VPN の参加先が変化",
+    "functions": "拠点、回線 ID、事業者、CE・PE、帯域、契約 SLA、専用線、L2VPN、MPLS L3VPN の参加先",
+    "schemaRef": "record.schema.json#/$defs/wan"
+  },
+  {
+    "kind": "vpn-route",
+    "area": "WAN・データセンター・クラウド",
+    "title": "VRF 間の経路配布",
+    "path": "profiles.l3vpn.vrfs",
+    "scope": "node",
+    "required": [
+      "rd",
+      "importRT",
+      "exportRT"
+    ],
+    "rule": "RT 取込候補を RD・プレフィックス別と候補経路 ID 別に比較",
+    "lab": "NOS",
+    "evidence": "取込候補と RIB 採用を別々に確認",
+    "criteria": "同じプレフィックスでも異なる RD からの候補が増加",
+    "functions": "RD、方向別 RT、経路の生成元と取込条件、ハブ・スポーク構成",
+    "schemaRef": "record.schema.json#/$defs/vpn-route"
+  },
+  {
+    "kind": "tunnel",
+    "area": "WAN・データセンター・クラウド",
+    "title": "トンネルと暗号化",
+    "path": "profiles.wan.tunnels",
+    "scope": "module",
+    "required": [
+      "protocol",
+      "local",
+      "remote",
+      "innerVRF",
+      "outerVRF"
+    ],
+    "rule": "内外 VRF、暗号化対象、実効 MTU を照合",
+    "lab": "NOS",
+    "evidence": "終端、SA 状態、対象フロー",
+    "criteria": "保護対象の縮小、片側の条件だけ変更",
+    "functions": "GRE、IPsec・IKE、終端、内外 VRF、セレクタ、暗号プロファイル、鍵の参照、実効 MTU",
+    "schemaRef": "record.schema.json#/$defs/tunnel"
+  },
+  {
+    "kind": "path-selection",
+    "area": "WAN・データセンター・クラウド",
+    "title": "SD-WAN と経路制御",
+    "path": "profiles.wan.policies",
+    "scope": "module",
+    "required": [
+      "application",
+      "candidates",
+      "fallback"
+    ],
+    "rule": "全候補が条件外のときの扱いを比較",
+    "lab": "代替",
+    "evidence": "障害シナリオと選択先。保証性能は対象外",
+    "criteria": "全回線の品質悪化時に破棄から迂回へ",
+    "functions": "アプリ分類、利用可能な回線、遅延・損失・ジッタの閾値、優先順、全候補不適合時の動作、SR Policy",
+    "schemaRef": "record.schema.json#/$defs/path-selection"
+  },
+  {
+    "kind": "evpn",
+    "area": "WAN・データセンター・クラウド",
+    "title": "EVPN・VXLAN",
+    "path": "profiles.fabric.instances",
+    "scope": "network",
+    "required": [
+      "evi",
+      "bridgeDomain",
+      "vteps"
+    ],
+    "rule": "BD・VNI・VRF の対応、ESI の共有範囲を検査",
+    "lab": "NOS",
+    "evidence": "EVPN 経路・VNI・リモート MAC",
+    "criteria": "同じ VLAN が別の VNI・VRF に収容される",
+    "functions": "アンダーレイ、VTEP、EVI、BD、L2/L3 VNI、VRF、IRB、ESI、BUM、マルチホーム方式",
+    "schemaRef": "record.schema.json#/$defs/evpn"
+  },
+  {
+    "kind": "cloud",
+    "area": "WAN・データセンター・クラウド",
+    "title": "クラウド接続",
+    "path": "profiles.cloud.attachments",
+    "scope": "module",
+    "required": [
+      "account",
+      "region",
+      "network",
+      "association",
+      "propagatesTo"
+    ],
+    "rule": "関連付けと伝播先を分けて影響元を列挙",
+    "lab": "外部",
+    "evidence": "クラウドの経路表と接続状態",
+    "criteria": "表を参照する側と経路を登録する側の差",
+    "functions": "アカウント、リージョン・AZ、VPC/VNet、サブネット、専用接続、ピアリング、経路表の関連付けと伝播先",
+    "schemaRef": "record.schema.json#/$defs/cloud"
+  },
+  {
+    "kind": "workload",
+    "area": "WAN・データセンター・クラウド",
+    "title": "仮想化とワークロード",
+    "path": "profiles.virtual.workloads",
+    "scope": "module",
+    "required": [
+      "namespace",
+      "selector",
+      "network"
+    ],
+    "rule": "ラベルやスコープ変更による対象集合の差分",
+    "lab": "外部",
+    "evidence": "実際の選択集合と CNI の適用結果",
+    "criteria": "ポリシー本文が不変でも対象が増減",
+    "functions": "仮想スイッチ、ポートグループ、vNIC、namespace、Pod・Service、CNI、NetworkPolicy、ラベル選択",
+    "schemaRef": "record.schema.json#/$defs/workload"
+  },
+  {
+    "kind": "acl",
+    "area": "セキュリティとアプリケーション経路",
+    "title": "ACL と通信要件",
+    "path": "networks.acls",
+    "scope": "network",
+    "required": [
+      "target",
+      "direction",
+      "terms",
+      "otherwise"
+    ],
+    "rule": "規則順序、適用解除、アドレス集合の間接変更を比較",
+    "lab": "NOS",
+    "evidence": "特定の条件で許可・拒否とルール計数を検査",
+    "criteria": "規則の入替、グループ変更による間接的な許可拡大",
+    "functions": "送受信の主体、ゾーン、方向、アドレス群、プロトコル、ポート、時刻、順序、既定動作",
+    "schemaRef": "record.schema.json#/$defs/acl"
+  },
+  {
+    "kind": "firewall",
+    "area": "セキュリティとアプリケーション経路",
+    "title": "ステートフル FW",
+    "path": "profiles.security.firewalls",
+    "scope": "module",
+    "required": [
+      "fromZone",
+      "toZone",
+      "stateful",
+      "acl",
+      "addressStage",
+      "zoneStage"
+    ],
+    "rule": "新規と戻り、照合段階、同期相手を比較",
+    "lab": "NOS",
+    "evidence": "新規・戻り・逆方向の新規を別試験",
+    "criteria": "戻り通信と逆向き新規接続の扱いの差",
+    "functions": "入口・出口ゾーン、接続開始方向、戻り通信、状態同期、対称経路条件、SG とサブネット ACL の違い",
+    "schemaRef": "record.schema.json#/$defs/firewall"
+  },
+  {
+    "kind": "nat",
+    "area": "セキュリティとアプリケーション経路",
+    "title": "NAT と変換順序",
+    "path": "profiles.security.translations",
+    "scope": "module",
+    "required": [
+      "target",
+      "kind",
+      "order",
+      "original",
+      "translated"
+    ],
+    "rule": "変換の前後、優先順、ポート・プールを比較",
+    "lab": "NOS",
+    "evidence": "変換表と前後のアドレス",
+    "criteria": "VIP 不変でも変換後の転送先が変化",
+    "functions": "SNAT・DNAT・PAT・NAT64、プール、変換前後のアドレス・ポート、規則ごとの参照段階",
+    "schemaRef": "record.schema.json#/$defs/nat"
+  },
+  {
+    "kind": "service-chain",
+    "area": "セキュリティとアプリケーション経路",
+    "title": "必須の通過点",
+    "path": "profiles.security.chains",
+    "scope": "module",
+    "required": [
+      "selector",
+      "direction",
+      "hops",
+      "onFailure"
+    ],
+    "rule": "必須通過点の順序と障害時の迂回を検査",
+    "lab": "代替",
+    "evidence": "通過点ごとのフロー証跡",
+    "criteria": "代替経路が検査点を通らない",
+    "functions": "フロー分類、FW・WAF・IPS・プロキシの順序、往復別の要件、障害時に許す迂回",
+    "schemaRef": "record.schema.json#/$defs/service-chain"
+  },
+  {
+    "kind": "remote-access",
+    "area": "セキュリティとアプリケーション経路",
+    "title": "リモートアクセス",
+    "path": "profiles.security.remoteAccess",
+    "scope": "module",
+    "required": [
+      "subject",
+      "devicePolicy",
+      "idp",
+      "mode"
+    ],
+    "rule": "利用主体・配布設定・端末の経路拡大を比較",
+    "lab": "外部",
+    "evidence": "検証用 IdP と端末ポリシー",
+    "criteria": "端末の既定経路または社内への許可範囲が変化",
+    "functions": "利用者・端末条件、VPN・ZTNA、IdP・MFA、アドレスプール、配布経路・DNS、split tunnel",
+    "schemaRef": "record.schema.json#/$defs/remote-access"
+  },
+  {
+    "kind": "proxy",
+    "area": "セキュリティとアプリケーション経路",
+    "title": "負荷分散とプロキシ",
+    "path": "profiles.application.listeners",
+    "scope": "module",
+    "required": [
+      "vip",
+      "port",
+      "backends"
+    ],
+    "rule": "TLS 終端、listener と上流の2接続を分けて比較",
+    "lab": "代替",
+    "evidence": "テスト用サーバーで選択先を確認",
+    "criteria": "公開 URL は同じで上流接続先や暗号境界が変化",
+    "functions": "VIP、listener、SNI・Host・path、TLS 終端と再暗号化、pool と重み、監視条件、送信元の扱い",
+    "schemaRef": "record.schema.json#/$defs/proxy"
+  },
+  {
+    "kind": "ddi",
+    "area": "共通サービスと運用管理",
+    "title": "DHCP と名前解決",
+    "path": "profiles.services.ddi",
+    "scope": "module",
+    "required": [
+      "service",
+      "vrf",
+      "servers"
+    ],
+    "rule": "リレー、配布範囲、DNS の応答先を検査",
+    "lab": "代替",
+    "evidence": "試験サービスからリース・応答を取得",
+    "criteria": "ゲートウェイ移設後のリレー漏れ、名前解決先の変化",
+    "functions": "DHCPv4/v6、リレー、スコープと配布オプション、DNS のゾーン・view・転送先、DNS64",
+    "schemaRef": "record.schema.json#/$defs/ddi"
+  },
+  {
+    "kind": "device-management",
+    "area": "共通サービスと運用管理",
+    "title": "装置管理と認証",
+    "path": "profiles.management.access",
+    "scope": "node",
+    "required": [
+      "vrf",
+      "sources",
+      "protocols",
+      "authOrder"
+    ],
+    "rule": "管理元の許可、装置発の依存経路、代替認証を比較",
+    "lab": "NOS",
+    "evidence": "管理プロトコルの待受と装置発の通信",
+    "criteria": "管理者用の受信許可と機器発の AAA 接続を別々に検査",
+    "functions": "OOB・管理 VRF、管理元、SSH・NETCONF・gNMI、AAA、ロール、代替認証、制御プレーン保護",
+    "schemaRef": "record.schema.json#/$defs/device-management"
+  },
+  {
+    "kind": "bootstrap",
+    "area": "共通サービスと運用管理",
+    "title": "時刻・証明書・起動依存",
+    "path": "profiles.management.dependencies",
+    "scope": "module",
+    "required": [
+      "client",
+      "service",
+      "via",
+      "servers"
+    ],
+    "rule": "依存関係の喪失と起動順の循環を検出",
+    "lab": "代替",
+    "evidence": "サービス起動前後の依存確認",
+    "criteria": "管理網分離後の依存喪失や初期起動時の循環",
+    "functions": "DNS・NTP・PTP、PKI、証明書と信頼先、起動・配布元、認証情報の参照",
+    "schemaRef": "record.schema.json#/$defs/bootstrap"
+  },
+  {
+    "kind": "telemetry",
+    "area": "共通サービスと運用管理",
+    "title": "可観測性",
+    "path": "profiles.management.streams",
+    "scope": "module",
+    "required": [
+      "source",
+      "target",
+      "protocol",
+      "mode"
+    ],
+    "rule": "経路・購読範囲・頻度・暗号設定を比較",
+    "lab": "代替",
+    "evidence": "受信記録と時刻。実環境の容量は対象外",
+    "criteria": "監視対象は同じでも通知経路や収集条件が変化",
+    "functions": "syslog、SNMP、IPFIX・sFlow、テレメトリ、SPAN、収集元と宛先、送信元 IF、周期・通知条件、TLS",
+    "schemaRef": "record.schema.json#/$defs/telemetry"
+  },
+  {
+    "kind": "qos",
+    "area": "共通サービスと運用管理",
+    "title": "QoS と輻輳制御",
+    "path": "profiles.qos.policies",
+    "scope": "network",
+    "required": [
+      "target",
+      "direction",
+      "classes"
+    ],
+    "rule": "帯域の合計、信頼境界、クラスとキューの対応",
+    "lab": "静的",
+    "evidence": "実機キュー・輻輳時挙動は別途測定",
+    "criteria": "保証帯域と上限の混同、クラスとキューの対応変更",
+    "functions": "DSCP・PCP、信頼境界、分類、mark、police、queue、スケジューラ、shape、ECN、必要時 PFC",
+    "schemaRef": "record.schema.json#/$defs/qos"
+  },
+  {
+    "kind": "lifecycle",
+    "area": "共通サービスと運用管理",
+    "title": "設計・配備・観測",
+    "path": "profiles.operations.plans",
+    "scope": "module",
+    "required": [
+      "revision",
+      "targets",
+      "stages"
+    ],
+    "rule": "設計版・配備段階・観測を分けて要件を再評価",
+    "lab": "静的",
+    "evidence": "対象版、試験条件、証跡の一致",
+    "criteria": "一時的な停止リスク、設計変更と実状態の乖離を区別",
+    "functions": "テンプレートと上書き、対象機種と OS、段階的配備、保守中の条件、観測時刻・出典・欠測",
+    "schemaRef": "record.schema.json#/$defs/lifecycle"
+  }
+]

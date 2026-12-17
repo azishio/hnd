@@ -1,0 +1,78 @@
+{
+  "name": "hnd05-after",
+  "mgmt": {
+    "skip-when-unused": true
+  },
+  "topology": {
+    "nodes": {
+      "leaf": {
+        "kind": "linux",
+        "image": "hnd-lab:0.5",
+        "image-pull-policy": "Never",
+        "network-mode": "none",
+        "binds": [
+          "./init/leaf.sh:/hnd-init.sh:ro"
+        ],
+        "exec": [
+          "sh /hnd-init.sh"
+        ]
+      },
+      "h1": {
+        "kind": "linux",
+        "image": "hnd-lab:0.5",
+        "image-pull-policy": "Never",
+        "network-mode": "none",
+        "binds": [
+          "./init/h1.sh:/hnd-init.sh:ro"
+        ],
+        "exec": [
+          "sh /hnd-init.sh"
+        ]
+      },
+      "h2": {
+        "kind": "linux",
+        "image": "hnd-lab:0.5",
+        "image-pull-policy": "Never",
+        "network-mode": "none",
+        "binds": [
+          "./init/h2.sh:/hnd-init.sh:ro"
+        ],
+        "exec": [
+          "sh /hnd-init.sh"
+        ]
+      },
+      "h3": {
+        "kind": "linux",
+        "image": "hnd-lab:0.5",
+        "image-pull-policy": "Never",
+        "network-mode": "none",
+        "binds": [
+          "./init/h3.sh:/hnd-init.sh:ro"
+        ],
+        "exec": [
+          "sh /hnd-init.sh"
+        ]
+      }
+    },
+    "links": [
+      {
+        "endpoints": [
+          "leaf:eth1",
+          "h1:eth1"
+        ]
+      },
+      {
+        "endpoints": [
+          "leaf:eth2",
+          "h2:eth1"
+        ]
+      },
+      {
+        "endpoints": [
+          "leaf:eth3",
+          "h3:eth1"
+        ]
+      }
+    ]
+  }
+}

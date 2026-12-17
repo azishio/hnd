@@ -1,0 +1,469 @@
+[
+  {
+    "kind": "responsibility",
+    "field": "owner",
+    "op": "oneOf",
+    "target": [
+      "campus",
+      "operations"
+    ],
+    "change": "operations",
+    "violation": "unassigned"
+  },
+  {
+    "kind": "topology",
+    "field": "supports",
+    "op": "contains",
+    "target": "cabling/#line1",
+    "change": [
+      "cabling/#line1",
+      "cabling/#line2"
+    ],
+    "violation": [
+      "cabling/#line2"
+    ]
+  },
+  {
+    "kind": "equipment",
+    "field": "powerFeeds",
+    "op": "minCount",
+    "target": 2,
+    "change": [
+      "feedA",
+      "feedC"
+    ],
+    "violation": [
+      "feedA"
+    ]
+  },
+  {
+    "kind": "cable",
+    "field": "mtu",
+    "op": "atLeast",
+    "target": 9000,
+    "change": 9200,
+    "violation": 1500
+  },
+  {
+    "kind": "resource",
+    "field": "source",
+    "op": "oneOf",
+    "target": [
+      "inventory-01",
+      "inventory-02"
+    ],
+    "change": "inventory-02",
+    "violation": "guess"
+  },
+  {
+    "kind": "aggregation",
+    "field": "mlagPair",
+    "op": "minCount",
+    "target": 2,
+    "change": [
+      "sw1",
+      "sw3"
+    ],
+    "violation": [
+      "sw1"
+    ]
+  },
+  {
+    "kind": "failure-domain",
+    "field": "disjointBy",
+    "op": "contains",
+    "target": "duct",
+    "change": [
+      "duct",
+      "power"
+    ],
+    "violation": [
+      "power"
+    ]
+  },
+  {
+    "kind": "vlan",
+    "field": "accessPorts",
+    "op": "contains",
+    "target": "leaf.eth1",
+    "change": [
+      "leaf.eth1"
+    ],
+    "violation": [
+      "leaf.eth2"
+    ]
+  },
+  {
+    "kind": "tag-rewrite",
+    "field": "mtu",
+    "op": "atLeast",
+    "target": 1526,
+    "change": 1600,
+    "violation": 1518
+  },
+  {
+    "kind": "stp",
+    "field": "priority",
+    "op": "atMost",
+    "target": 8192,
+    "change": 8192,
+    "violation": 32768
+  },
+  {
+    "kind": "ip-interface",
+    "field": "mtu",
+    "op": "atLeast",
+    "target": 1500,
+    "change": 9000,
+    "violation": 1280
+  },
+  {
+    "kind": "ipam",
+    "field": "exclusions",
+    "op": "contains",
+    "target": "192.0.2.12",
+    "change": [
+      "192.0.2.12",
+      "192.0.2.13"
+    ],
+    "violation": []
+  },
+  {
+    "kind": "source-guard",
+    "field": "exceptions",
+    "op": "maxCount",
+    "target": 1,
+    "change": [],
+    "violation": [
+      "dhcp",
+      "dns"
+    ]
+  },
+  {
+    "kind": "first-hop-security",
+    "field": "limit",
+    "op": "atMost",
+    "target": 4,
+    "change": 4,
+    "violation": 32
+  },
+  {
+    "kind": "attachment",
+    "field": "validSeconds",
+    "op": "atMost",
+    "target": 3600,
+    "change": 1800,
+    "violation": 7200
+  },
+  {
+    "kind": "aaa",
+    "field": "reauthSeconds",
+    "op": "atMost",
+    "target": 3600,
+    "change": 900,
+    "violation": 86400
+  },
+  {
+    "kind": "authorization",
+    "field": "egressVlanName",
+    "op": "oneOf",
+    "target": [
+      "STAFF",
+      "OFFICE"
+    ],
+    "change": "OFFICE",
+    "violation": "GUEST"
+  },
+  {
+    "kind": "wlan",
+    "field": "cipher",
+    "op": "oneOf",
+    "target": [
+      "ccmp",
+      "gcmp"
+    ],
+    "change": "gcmp",
+    "violation": "tkip"
+  },
+  {
+    "kind": "radio",
+    "field": "widthMHz",
+    "op": "atMost",
+    "target": 40,
+    "change": 20,
+    "violation": 160
+  },
+  {
+    "kind": "static-and-pbr",
+    "field": "preference",
+    "op": "atMost",
+    "target": 20,
+    "change": 15,
+    "violation": 200
+  },
+  {
+    "kind": "igp",
+    "field": "cost",
+    "op": "atMost",
+    "target": 100,
+    "change": 50,
+    "violation": 200
+  },
+  {
+    "kind": "bgp-session",
+    "field": "vrf",
+    "op": "oneOf",
+    "target": [
+      "blue",
+      "blue-migration"
+    ],
+    "change": "blue-migration",
+    "violation": "guest"
+  },
+  {
+    "kind": "bgp-options",
+    "field": "maxPrefixes",
+    "op": "atMost",
+    "target": 300,
+    "change": 250,
+    "violation": 10000
+  },
+  {
+    "kind": "route-policy",
+    "field": "toProtocol",
+    "op": "oneOf",
+    "target": [
+      "bgp",
+      "ospf"
+    ],
+    "change": "ospf",
+    "violation": "rip"
+  },
+  {
+    "kind": "gateway-ha",
+    "field": "group",
+    "op": "oneOf",
+    "target": [
+      10,
+      20
+    ],
+    "change": 20,
+    "violation": 30
+  },
+  {
+    "kind": "multicast",
+    "field": "protocols",
+    "op": "contains",
+    "target": "igmp",
+    "change": [
+      "igmp"
+    ],
+    "violation": [
+      "pim-sm"
+    ]
+  },
+  {
+    "kind": "wan",
+    "field": "speedBps",
+    "op": "atLeast",
+    "target": 1000000000,
+    "change": 10000000000,
+    "violation": 100000000
+  },
+  {
+    "kind": "vpn-route",
+    "field": "siteRole",
+    "op": "oneOf",
+    "target": [
+      "spoke",
+      "branch"
+    ],
+    "change": "branch",
+    "violation": "hub"
+  },
+  {
+    "kind": "tunnel",
+    "field": "mtu",
+    "op": "atLeast",
+    "target": 1380,
+    "change": 1450,
+    "violation": 1200
+  },
+  {
+    "kind": "path-selection",
+    "field": "maxLossPct",
+    "op": "atMost",
+    "target": 2,
+    "change": 2,
+    "violation": 10
+  },
+  {
+    "kind": "evpn",
+    "field": "l2Vni",
+    "op": "oneOf",
+    "target": [
+      5001,
+      5002
+    ],
+    "change": 5002,
+    "violation": 9000
+  },
+  {
+    "kind": "cloud",
+    "field": "subnets",
+    "op": "contains",
+    "target": "netA",
+    "change": [
+      "netA",
+      "netB"
+    ],
+    "violation": [
+      "netB"
+    ]
+  },
+  {
+    "kind": "workload",
+    "field": "policies",
+    "op": "contains",
+    "target": "ingress-web",
+    "change": [
+      "ingress-web",
+      "egress-web"
+    ],
+    "violation": []
+  },
+  {
+    "kind": "acl",
+    "field": "sourceZone",
+    "op": "oneOf",
+    "target": [
+      "inside",
+      "staff"
+    ],
+    "change": "staff",
+    "violation": "outside"
+  },
+  {
+    "kind": "firewall",
+    "field": "returnPolicy",
+    "op": "oneOf",
+    "target": [
+      "established",
+      "established-related"
+    ],
+    "change": "established-related",
+    "violation": "allow-all"
+  },
+  {
+    "kind": "nat",
+    "field": "pool",
+    "op": "oneOf",
+    "target": [
+      "dmz",
+      "dmz2"
+    ],
+    "change": "dmz2",
+    "violation": "inside"
+  },
+  {
+    "kind": "service-chain",
+    "field": "reverseHops",
+    "op": "contains",
+    "target": "fw",
+    "change": [
+      "proxy",
+      "waf",
+      "fw"
+    ],
+    "violation": [
+      "proxy"
+    ]
+  },
+  {
+    "kind": "remote-access",
+    "field": "routes",
+    "op": "maxCount",
+    "target": 1,
+    "change": [],
+    "violation": [
+      "198.51.100.0/24",
+      "0.0.0.0/0"
+    ]
+  },
+  {
+    "kind": "proxy",
+    "field": "tlsMode",
+    "op": "oneOf",
+    "target": [
+      "reencrypt",
+      "passthrough"
+    ],
+    "change": "passthrough",
+    "violation": "off"
+  },
+  {
+    "kind": "ddi",
+    "field": "relay",
+    "op": "oneOf",
+    "target": [
+      "gw1",
+      "gw2"
+    ],
+    "change": "gw2",
+    "violation": "guest-gw"
+  },
+  {
+    "kind": "device-management",
+    "field": "roles",
+    "op": "contains",
+    "target": "netops",
+    "change": [
+      "netops",
+      "audit"
+    ],
+    "violation": [
+      "audit"
+    ]
+  },
+  {
+    "kind": "bootstrap",
+    "field": "requires",
+    "op": "contains",
+    "target": "dns",
+    "change": [
+      "dns",
+      "pki",
+      "ntp-ref"
+    ],
+    "violation": [
+      "pki"
+    ]
+  },
+  {
+    "kind": "telemetry",
+    "field": "periodMs",
+    "op": "atMost",
+    "target": 10000,
+    "change": 5000,
+    "violation": 60000
+  },
+  {
+    "kind": "qos",
+    "field": "shapeBps",
+    "op": "atLeast",
+    "target": 100000000,
+    "change": 110000000,
+    "violation": 10000000
+  },
+  {
+    "kind": "lifecycle",
+    "field": "origin",
+    "op": "oneOf",
+    "target": [
+      "lab",
+      "staging"
+    ],
+    "change": "staging",
+    "violation": "unverified"
+  }
+]

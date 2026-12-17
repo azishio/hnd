@@ -1,0 +1,4884 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HND v0.5 正規化レコード（単体）",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/responsibility"
+    },
+    {
+      "$ref": "#/$defs/topology"
+    },
+    {
+      "$ref": "#/$defs/equipment"
+    },
+    {
+      "$ref": "#/$defs/cable"
+    },
+    {
+      "$ref": "#/$defs/resource"
+    },
+    {
+      "$ref": "#/$defs/aggregation"
+    },
+    {
+      "$ref": "#/$defs/failure-domain"
+    },
+    {
+      "$ref": "#/$defs/vlan"
+    },
+    {
+      "$ref": "#/$defs/tag-rewrite"
+    },
+    {
+      "$ref": "#/$defs/stp"
+    },
+    {
+      "$ref": "#/$defs/ip-interface"
+    },
+    {
+      "$ref": "#/$defs/ipam"
+    },
+    {
+      "$ref": "#/$defs/source-guard"
+    },
+    {
+      "$ref": "#/$defs/first-hop-security"
+    },
+    {
+      "$ref": "#/$defs/attachment"
+    },
+    {
+      "$ref": "#/$defs/aaa"
+    },
+    {
+      "$ref": "#/$defs/authorization"
+    },
+    {
+      "$ref": "#/$defs/wlan"
+    },
+    {
+      "$ref": "#/$defs/radio"
+    },
+    {
+      "$ref": "#/$defs/static-and-pbr"
+    },
+    {
+      "$ref": "#/$defs/igp"
+    },
+    {
+      "$ref": "#/$defs/bgp-session"
+    },
+    {
+      "$ref": "#/$defs/bgp-options"
+    },
+    {
+      "$ref": "#/$defs/route-policy"
+    },
+    {
+      "$ref": "#/$defs/gateway-ha"
+    },
+    {
+      "$ref": "#/$defs/multicast"
+    },
+    {
+      "$ref": "#/$defs/wan"
+    },
+    {
+      "$ref": "#/$defs/vpn-route"
+    },
+    {
+      "$ref": "#/$defs/tunnel"
+    },
+    {
+      "$ref": "#/$defs/path-selection"
+    },
+    {
+      "$ref": "#/$defs/evpn"
+    },
+    {
+      "$ref": "#/$defs/cloud"
+    },
+    {
+      "$ref": "#/$defs/workload"
+    },
+    {
+      "$ref": "#/$defs/acl"
+    },
+    {
+      "$ref": "#/$defs/firewall"
+    },
+    {
+      "$ref": "#/$defs/nat"
+    },
+    {
+      "$ref": "#/$defs/service-chain"
+    },
+    {
+      "$ref": "#/$defs/remote-access"
+    },
+    {
+      "$ref": "#/$defs/proxy"
+    },
+    {
+      "$ref": "#/$defs/ddi"
+    },
+    {
+      "$ref": "#/$defs/device-management"
+    },
+    {
+      "$ref": "#/$defs/bootstrap"
+    },
+    {
+      "$ref": "#/$defs/telemetry"
+    },
+    {
+      "$ref": "#/$defs/qos"
+    },
+    {
+      "$ref": "#/$defs/lifecycle"
+    }
+  ],
+  "$defs": {
+    "responsibility": {
+      "title": "責任境界と公開契約",
+      "description": "再公開の循環・型・サービス名・保証するタグを照合",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "responsibility"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "type": "string",
+              "minLength": 1
+            },
+            "endpoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bindings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "vlan": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "実装側の VLAN 識別子。内部が非公開なら省略できる。"
+                  },
+                  "vid": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4094,
+                    "description": "サービスの保証タグ。非公開の内部 VLAN の VID を推定しない。"
+                  }
+                },
+                "required": [
+                  "id",
+                  "vid"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "requiresTags": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4094
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "network": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "endpoint",
+            "bindings",
+            "network"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "topology": {
+      "title": "トポロジーと依存",
+      "description": "接続の重複、支持関係の循環、片方向化",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "topology"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1
+            },
+            "direction": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "both",
+                "forward"
+              ]
+            },
+            "supports": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "services": {
+              "type": "array",
+              "x-order": "set",
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "layer",
+            "from",
+            "to",
+            "direction",
+            "services"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "equipment": {
+      "title": "機器と実装位置",
+      "description": "配置の変化、異なる論理ノードの同一筐体への集中",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "equipment"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "site": {
+              "type": "string",
+              "minLength": 1
+            },
+            "building": {
+              "type": "string",
+              "minLength": 1
+            },
+            "floor": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rack": {
+              "type": "string",
+              "minLength": 1
+            },
+            "chassis": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slot": {
+              "type": "string",
+              "minLength": 1
+            },
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "logicalNodes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "powerFeeds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "os": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "site",
+            "chassis"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "cable": {
+      "title": "物理回線",
+      "description": "端点の能力、経由順、実効 MTU の不整合",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "cable"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "minLength": 1
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1
+            },
+            "medium": {
+              "type": "string",
+              "minLength": 1
+            },
+            "optics": {
+              "type": "string",
+              "minLength": 1
+            },
+            "strands": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "patchPath": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-order": "sequence"
+            },
+            "breakout": {
+              "type": "string",
+              "minLength": 1
+            },
+            "speedBps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fec": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mtu": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "medium"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "resource": {
+      "title": "電源と資源",
+      "description": "障害時を含む容量と要求の総和を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "resource"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "resource": {
+              "type": "string",
+              "minLength": 1
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "allocations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "scenario": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "target",
+            "unit",
+            "capacity",
+            "allocations"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "aggregation": {
+      "title": "集約と装置冗長",
+      "description": "残存本数と peer link の独立性",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "aggregation"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "minLinks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "lacp": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mlagPair": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "peerLink": {
+              "type": "string",
+              "minLength": 1
+            },
+            "keepalive": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stack": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "members",
+            "minLinks"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "failure-domain": {
+      "title": "障害ドメイン",
+      "description": "資源種別ごとの分散と、故障集合ごとの残存数を別々に検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "failure-domain"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "minSurvivors": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "risks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "domains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "x-order": "set"
+                  }
+                },
+                "required": [
+                  "id",
+                  "domains"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "disjointBy": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "failed": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "complete": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "members",
+            "minSurvivors"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "vlan": {
+      "title": "VLAN・PVLAN",
+      "description": "タグ、分類、所属、対応する公開契約を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "vlan"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vid": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4094
+            },
+            "bridge": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "externalNames": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "accessPorts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "rxTagged": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "txTagged": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "untagged": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "nativePorts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "publishedAs": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "enum": [
+                "plain",
+                "primary",
+                "isolated",
+                "community"
+              ]
+            },
+            "primary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mappedSecondaries": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "promiscuousPorts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            }
+          },
+          "required": [
+            "vid",
+            "bridge"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "isolated",
+                      "community"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              "then": {
+                "required": [
+                  "primary"
+                ]
+              }
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "tag-rewrite": {
+      "title": "タグ変換と多重化",
+      "description": "タグ列の対応と復路の整合性、付加長を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "tag-rewrite"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "direction": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "ingress",
+                "egress"
+              ]
+            },
+            "inputTags": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4094
+              },
+              "x-order": "sequence"
+            },
+            "outputTags": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4094
+              },
+              "x-order": "sequence"
+            },
+            "operation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reverseRule": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mtu": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "port",
+            "direction",
+            "inputTags",
+            "outputTags"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "stp": {
+      "title": "ループ防止と隣接",
+      "description": "MST 領域・VLAN 対応・保護解除を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "stp"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "instance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "vlans": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "priority": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ports": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "edge": {
+              "type": "boolean"
+            },
+            "bpduGuard": {
+              "type": "boolean"
+            },
+            "rootGuard": {
+              "type": "boolean"
+            },
+            "lldp": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "protocol",
+            "ports"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "ip-interface": {
+      "title": "IP と VRF",
+      "description": "IF の VRF・AF・下位終端を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ip-interface"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vlan": {
+              "type": "string",
+              "minLength": 1
+            },
+            "lowerPort": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addresses": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "mtu": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unnumberedFrom": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "vrf",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "ipam": {
+      "title": "IPAM",
+      "description": "アドレス空間内の包含、予約・重複と共有理由",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ipam"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "space": {
+              "type": "string",
+              "minLength": 1
+            },
+            "prefix": {
+              "type": "string",
+              "minLength": 1
+            },
+            "parent": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pool": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-order": "sequence"
+            },
+            "reservations": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "exclusions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "allocation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shareReason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "space",
+            "prefix"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "source-guard": {
+      "title": "送信元の正当性",
+      "description": "IP と MAC の組、情報源、方式の同等性を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "source-guard"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vlan": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "ipv4",
+                "ipv6"
+              ]
+            },
+            "match": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "ip",
+                "ip-mac"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "bindings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "ip": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "mac": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "ip"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "unbound": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exceptions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "aclRef": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "port",
+            "vlan",
+            "family",
+            "match",
+            "sources",
+            "unbound"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "match": {
+                    "const": "ip-mac"
+                  }
+                },
+                "required": [
+                  "match"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "bindings": {
+                    "items": {
+                      "required": [
+                        "mac"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "first-hop-security": {
+      "title": "端末保護と信頼境界",
+      "description": "機能別・AF 別の信頼ポート拡大を検出",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "first-hop-security"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vlans": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "feature": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1
+            },
+            "trusted": {
+              "type": "boolean"
+            },
+            "bindingSource": {
+              "type": "string",
+              "minLength": 1
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "keyRef": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "port",
+            "feature",
+            "trusted"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "attachment": {
+      "title": "端末の接続条件",
+      "description": "スコープ・ネットワーク・ポート・主体・条件ごとに認可結果を比較し、重複を拒否",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "attachment"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "type": "string",
+              "minLength": 1
+            },
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            },
+            "identityRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "type": "string",
+              "minLength": 1
+            },
+            "result": {
+              "type": "string",
+              "minLength": 1
+            },
+            "validSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "port",
+            "subject",
+            "when"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "aaa": {
+      "title": "NAC と AAA",
+      "description": "拒否・無応答・全断・復旧の分岐を分ける",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "aaa"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "methods": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-order": "sequence"
+            },
+            "eap": {
+              "type": "string",
+              "minLength": 1
+            },
+            "servers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "outcomes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "result": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "result"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "reauthSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "coa": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "methods",
+            "outcomes"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "authorization": {
+      "title": "認可結果",
+      "description": "機器上の名前解決と認可結果の対応を確認",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "authorization"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bridge": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            },
+            "egressVlanName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tagged": {
+              "type": "boolean"
+            },
+            "vlan": {
+              "type": "string",
+              "minLength": 1
+            },
+            "aclRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "groupTag": {
+              "type": "string",
+              "minLength": 1
+            },
+            "isolation": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "network",
+            "bridge",
+            "role"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "wlan": {
+      "title": "無線の収容先",
+      "description": "転送点の変更から必要な有線 VLAN を導出",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "wlan"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vlan": {
+              "type": "string",
+              "minLength": 1
+            },
+            "apPort": {
+              "type": "string",
+              "minLength": 1
+            },
+            "switching": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "central",
+                "local"
+              ]
+            },
+            "localEgress": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "tagged",
+                "untagged"
+              ]
+            },
+            "ssid": {
+              "type": "string",
+              "minLength": 1
+            },
+            "apGroup": {
+              "type": "string",
+              "minLength": 1
+            },
+            "auth": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cipher": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pmf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "termination": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "network",
+            "vlan",
+            "apPort",
+            "switching"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "radio": {
+      "title": "無線設備と移動",
+      "description": "適用範囲・ローミング・アンカー依存を照合",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "radio"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "apGroup": {
+              "type": "string",
+              "minLength": 1
+            },
+            "band": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "widthMHz": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "txDbm": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "mobility": {
+              "type": "string",
+              "minLength": 1
+            },
+            "controllers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "anchor": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "apGroup",
+            "band",
+            "region"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "static-and-pbr": {
+      "title": "静的経路・PBR",
+      "description": "按分・優先度、PBR 条件、破棄先を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "static-and-pbr"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1
+            },
+            "destination": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nextHops": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "port": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "address",
+                  "weight",
+                  "port"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "preference": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "discard": {
+              "type": "boolean"
+            },
+            "selector": {
+              "type": "string",
+              "minLength": 1
+            },
+            "priority": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "vrf",
+            "family",
+            "destination",
+            "nextHops"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "igp": {
+      "title": "IGP と障害検出",
+      "description": "隣接条件とコスト、認証方式、障害検出を照合",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "igp"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "port": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "area": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cost": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "passive": {
+              "type": "boolean"
+            },
+            "bfd": {
+              "type": "boolean"
+            },
+            "authRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "level": {
+              "enum": [
+                "L1",
+                "L2",
+                "L1-L2"
+              ]
+            }
+          },
+          "required": [
+            "protocol",
+            "port",
+            "vrf"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "bgp-session": {
+      "title": "BGP の基本セッション",
+      "description": "両端 IP・AS、AF ごとの入出力ポリシーを照合",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "bgp-session"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localIP": {
+              "type": "string",
+              "minLength": 1
+            },
+            "peerIP": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localAS": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967294
+            },
+            "peerAS": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967294
+            },
+            "peerEnd": {
+              "type": "string",
+              "minLength": 1
+            },
+            "families": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "importPolicy": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "exportPolicy": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "importPolicy",
+                  "exportPolicy"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            }
+          },
+          "required": [
+            "endpoint",
+            "localIP",
+            "peerIP",
+            "localAS",
+            "peerAS",
+            "families"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "bgp-options": {
+      "title": "BGP の追加機能",
+      "description": "グループ継承、優先属性、広告元を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "bgp-options"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "session": {
+              "type": "string",
+              "minLength": 1
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rrClient": {
+              "type": "boolean"
+            },
+            "multihop": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "originate": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "nextHopSelf": {
+              "type": "boolean"
+            },
+            "maxPrefixes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "rpkiPolicy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localPref": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "session"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "route-policy": {
+      "title": "経路ポリシーと再配布",
+      "description": "規則の順序、再配布境界、経路候補の増減",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "route-policy"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minLen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 128
+                  },
+                  "maxLen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 128
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "asPath": {
+                    "type": "string"
+                  },
+                  "community": {
+                    "type": "string"
+                  },
+                  "setLocalPref": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "setCommunity": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "x-order": "sequence"
+            },
+            "otherwise": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fromProtocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "toProtocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sourceVRF": {
+              "type": "string",
+              "minLength": 1
+            },
+            "targetVRF": {
+              "type": "string",
+              "minLength": 1
+            },
+            "aggregate": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "terms",
+            "otherwise"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "gateway-ha": {
+      "title": "ゲートウェイ冗長",
+      "description": "故障ごとの優先順位と仮想 IP を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "gateway-ha"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "group": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "vips": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "participants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "track": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "decrement": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "priority"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "preempt": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "protocol",
+            "vips",
+            "participants"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "multicast": {
+      "title": "マルチキャスト",
+      "description": "RP と送信元・配信境界の範囲を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "multicast"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "family": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vlans": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "snooping": {
+              "type": "boolean"
+            },
+            "querier": {
+              "type": "string",
+              "minLength": 1
+            },
+            "protocols": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "rp": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ssm": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "boundary": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "vrf",
+            "family",
+            "groups"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "wan": {
+      "title": "WAN 回線と VPN",
+      "description": "所属変更、契約帯域、事業者の共通性を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "wan"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "site": {
+              "type": "string",
+              "minLength": 1
+            },
+            "circuit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provider": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ce": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pe": {
+              "type": "string",
+              "minLength": 1
+            },
+            "speedBps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "sla": {
+              "type": "string",
+              "minLength": 1
+            },
+            "service": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vpn": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "site",
+            "circuit",
+            "service"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "vpn-route": {
+      "title": "VRF 間の経路配布",
+      "description": "RT 取込候補を RD・プレフィックス別と候補経路 ID 別に比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "vpn-route"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rd": {
+              "type": "string",
+              "minLength": 1
+            },
+            "importRT": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "exportRT": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "siteRole": {
+              "type": "string",
+              "minLength": 1
+            },
+            "candidates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "rd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "rt": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "x-order": "set"
+                  }
+                },
+                "required": [
+                  "id",
+                  "rd",
+                  "prefix",
+                  "rt"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            }
+          },
+          "required": [
+            "rd",
+            "importRT",
+            "exportRT"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "tunnel": {
+      "title": "トンネルと暗号化",
+      "description": "内外 VRF、暗号化対象、実効 MTU を照合",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "tunnel"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "local": {
+              "type": "string",
+              "minLength": 1
+            },
+            "remote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "innerVRF": {
+              "type": "string",
+              "minLength": 1
+            },
+            "outerVRF": {
+              "type": "string",
+              "minLength": 1
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "cryptoProfile": {
+              "type": "string",
+              "minLength": 1
+            },
+            "keyRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mtu": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ikeVersion": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "protocol",
+            "local",
+            "remote",
+            "innerVRF",
+            "outerVRF"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "path-selection": {
+      "title": "SD-WAN と経路制御",
+      "description": "全候補が条件外のときの扱いを比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "path-selection"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "application": {
+              "type": "string",
+              "minLength": 1
+            },
+            "candidates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "circuit": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "circuit"
+                ],
+                "additionalProperties": false
+              },
+              "x-order": "sequence"
+            },
+            "maxLatencyMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxJitterMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxLossPct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "fallback": {
+              "type": "string",
+              "minLength": 1
+            },
+            "srPolicy": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "application",
+            "candidates",
+            "fallback"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "evpn": {
+      "title": "EVPN・VXLAN",
+      "description": "BD・VNI・VRF の対応、ESI の共有範囲を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "evpn"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "evi": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bridgeDomain": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vteps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "underlay": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vlans": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "l2Vni": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16777215
+            },
+            "l3Vni": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16777215
+            },
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "irb": {
+              "type": "string",
+              "minLength": 1
+            },
+            "esi": {
+              "type": "string",
+              "minLength": 1
+            },
+            "redundancy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bum": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "evi",
+            "bridgeDomain",
+            "vteps"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "cloud": {
+      "title": "クラウド接続",
+      "description": "関連付けと伝播先を分けて影響元を列挙",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "cloud"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "account": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "zone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "network": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subnets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "connection": {
+              "type": "string",
+              "minLength": 1
+            },
+            "association": {
+              "type": "string",
+              "minLength": 1
+            },
+            "propagatesTo": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "peer": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "account",
+            "region",
+            "network",
+            "association",
+            "propagatesTo"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "workload": {
+      "title": "仮想化とワークロード",
+      "description": "ラベルやスコープ変更による対象集合の差分",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "workload"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "namespace": {
+              "type": "string",
+              "minLength": 1
+            },
+            "selector": {
+              "type": "string",
+              "minLength": 1
+            },
+            "network": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vswitch": {
+              "type": "string",
+              "minLength": 1
+            },
+            "portGroup": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vnic": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cni": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pods": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "services": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "policies": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            }
+          },
+          "required": [
+            "namespace",
+            "selector",
+            "network"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "acl": {
+      "title": "ACL と通信要件",
+      "description": "規則順序、適用解除、アドレス集合の間接変更を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "acl"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "direction": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "ingress",
+                "egress"
+              ]
+            },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "src": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dst": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dstPorts": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "uniqueItems": true,
+                    "x-order": "set"
+                  },
+                  "action": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "schedule": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "srcPorts": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "x-order": "set"
+                  },
+                  "icmpType": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                },
+                "required": [
+                  "id",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
+              "x-order": "sequence"
+            },
+            "otherwise": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sourceZone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "destinationZone": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "target",
+            "direction",
+            "terms",
+            "otherwise"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "firewall": {
+      "title": "ステートフル FW",
+      "description": "新規と戻り、照合段階、同期相手を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "firewall"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "fromZone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "toZone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stateful": {
+              "type": "boolean"
+            },
+            "acl": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addressStage": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "pre-nat",
+                "post-nat"
+              ]
+            },
+            "zoneStage": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "pre-nat",
+                "post-nat"
+              ]
+            },
+            "initiator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "returnPolicy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "syncPeer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "symmetric": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "fromZone",
+            "toZone",
+            "stateful",
+            "acl",
+            "addressStage",
+            "zoneStage"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "nat": {
+      "title": "NAT と変換順序",
+      "description": "変換の前後、優先順、ポート・プールを比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "nat"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "original": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "address",
+                "port"
+              ],
+              "additionalProperties": false
+            },
+            "translated": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "address",
+                "port"
+              ],
+              "additionalProperties": false
+            },
+            "pool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "protocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "matchStage": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "target",
+            "kind",
+            "order",
+            "original",
+            "translated"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "service-chain": {
+      "title": "必須の通過点",
+      "description": "必須通過点の順序と障害時の迂回を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "service-chain"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "selector": {
+              "type": "string",
+              "minLength": 1
+            },
+            "direction": {
+              "type": "string",
+              "minLength": 1,
+              "enum": [
+                "forward",
+                "reverse",
+                "both"
+              ]
+            },
+            "hops": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-order": "sequence"
+            },
+            "onFailure": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reverseHops": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-order": "sequence"
+            }
+          },
+          "required": [
+            "selector",
+            "direction",
+            "hops",
+            "onFailure"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "remote-access": {
+      "title": "リモートアクセス",
+      "description": "利用主体・配布設定・端末の経路拡大を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "remote-access"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "devicePolicy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "idp": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mfa": {
+              "type": "boolean"
+            },
+            "mode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "dns": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "splitTunnel": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "subject",
+            "devicePolicy",
+            "idp",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "proxy": {
+      "title": "負荷分散とプロキシ",
+      "description": "TLS 終端、listener と上流の2接続を分けて比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "proxy"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vip": {
+              "type": "string",
+              "minLength": 1
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "sni": {
+              "type": "string",
+              "minLength": 1
+            },
+            "host": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tlsMode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "backends": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "address",
+                  "port",
+                  "weight"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "healthPath": {
+              "type": "string",
+              "minLength": 1
+            },
+            "clientIP": {
+              "type": "string",
+              "minLength": 1
+            },
+            "certificateRef": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "vip",
+            "port",
+            "backends"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "ddi": {
+      "title": "DHCP と名前解決",
+      "description": "リレー、配布範囲、DNS の応答先を検査",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ddi"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "service": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "servers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "relay": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "zone": {
+              "type": "string"
+            },
+            "view": {
+              "type": "string"
+            },
+            "dns64": {
+              "type": "boolean"
+            },
+            "forwarders": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true,
+              "x-order": "sequence",
+              "description": "記述された転送先の順序を保持する。"
+            }
+          },
+          "required": [
+            "service",
+            "vrf",
+            "servers"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "device-management": {
+      "title": "装置管理と認証",
+      "description": "管理元の許可、装置発の依存経路、代替認証を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "device-management"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "protocols": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "authOrder": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-order": "sequence"
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "aaa": {
+              "type": "string",
+              "minLength": 1
+            },
+            "controlPolicy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sourcePort": {
+              "type": "string",
+              "minLength": 1
+            },
+            "outOfBand": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "vrf",
+            "sources",
+            "protocols",
+            "authOrder"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "bootstrap": {
+      "title": "時刻・証明書・起動依存",
+      "description": "依存関係の喪失と起動順の循環を検出",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "bootstrap"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "client": {
+              "type": "string",
+              "minLength": 1
+            },
+            "service": {
+              "type": "string",
+              "minLength": 1
+            },
+            "via": {
+              "type": "string",
+              "minLength": 1
+            },
+            "servers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "requires": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "trustRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "credentialRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phase": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "client",
+            "service",
+            "via",
+            "servers"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "telemetry": {
+      "title": "可観測性",
+      "description": "経路・購読範囲・頻度・暗号設定を比較",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "telemetry"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "protocol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "periodMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "vrf": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tls": {
+              "type": "boolean"
+            },
+            "paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "samplingRatio": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "source",
+            "target",
+            "protocol",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "qos": {
+      "title": "QoS と輻輳制御",
+      "description": "帯域の合計、信頼境界、クラスとキューの対応",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "qos"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "direction": {
+              "type": "string",
+              "minLength": 1
+            },
+            "trust": {
+              "type": "string",
+              "minLength": 1
+            },
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dscp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 63
+                  },
+                  "pcp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "queue": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "guaranteedBps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "limitBps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "ecn": {
+                    "type": "boolean"
+                  },
+                  "pfc": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "queue"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "scheduling": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shapeBps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "policeBps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "target",
+            "direction",
+            "classes"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    },
+    "lifecycle": {
+      "title": "設計・配備・観測",
+      "description": "設計版・配備段階・観測を分けて要件を再評価",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "lifecycle"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/.*"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spec": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            },
+            "template": {
+              "type": "string",
+              "minLength": 1
+            },
+            "platform": {
+              "type": "string",
+              "minLength": 1
+            },
+            "os": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "checks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "x-order": "set"
+                  }
+                },
+                "required": [
+                  "id",
+                  "scenario",
+                  "checks"
+                ],
+                "additionalProperties": false
+              },
+              "x-order": "sequence"
+            },
+            "snapshotRef": {
+              "type": "string",
+              "minLength": 1
+            },
+            "observedAt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "origin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "x-order": "set"
+            }
+          },
+          "required": [
+            "revision",
+            "targets",
+            "stages"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "string"
+        },
+        "extensions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^:]+:.+$"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scope",
+        "id",
+        "spec"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

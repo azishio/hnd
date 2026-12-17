@@ -1,0 +1,297 @@
+{
+  "version": "0.5",
+  "checksSha256": "8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269",
+  "revisions": [
+    "3a31618e8345a4bdfaa46aff97b43ec6082b4554a78da28d545641eb03691318",
+    "da9fac589fdd67021d13b77e992db056ca8f8fbd4e40cc2421a9bc6b46b45fc3"
+  ],
+  "scope": {
+    "instance": "/",
+    "network": "lan",
+    "scenario": "steady",
+    "protocol": "icmp4",
+    "condition": "echo-request"
+  },
+  "basis": "directional-echo",
+  "experiment": {
+    "backend": "linux-netns",
+    "mode": "dynamic",
+    "collectorVersion": "0.5",
+    "runId": "hnd05-1b985a357b85b6e4d9c2cf3b",
+    "kernel": "6.12.117+deb13-amd64",
+    "tools": {
+      "python": "3.13.5",
+      "ip": "ip utility, iproute2-6.15.0, libbpf 1",
+      "bridge": "bridge utility, 6.15.0",
+      "ping": "ping from iputils 20240905"
+    },
+    "collectorSha256": "ed86ca2d9ce3d0e2bd696a28ea56291165b7cc65ad7cf428e7f7c7ee8d2329d6"
+  },
+  "observedAt": [
+    "2026-12-17T14:21:15+00:00",
+    "2026-12-17T14:21:34+00:00"
+  ],
+  "requirements": [
+    {
+      "id": "staff",
+      "from": "h1",
+      "to": "h2",
+      "expect": "allow",
+      "before": "pass",
+      "after": "pass",
+      "change": "maintained"
+    },
+    {
+      "id": "isolation",
+      "from": "h1",
+      "to": "h3",
+      "expect": "deny",
+      "before": "unknown",
+      "after": "fail",
+      "change": "newly-confirmed-failure"
+    },
+    {
+      "id": "staff",
+      "from": "h2",
+      "to": "h1",
+      "expect": "allow",
+      "before": "pass",
+      "after": "pass",
+      "change": "maintained"
+    },
+    {
+      "id": "isolation",
+      "from": "h3",
+      "to": "h1",
+      "expect": "deny",
+      "before": "unknown",
+      "after": "fail",
+      "change": "newly-confirmed-failure"
+    }
+  ],
+  "newViolations": 0,
+  "beforeStatus": "unknown",
+  "afterStatus": "fail",
+  "decision": "fail",
+  "directions": [
+    {
+      "from": "h1",
+      "to": "h2",
+      "requirement": "staff",
+      "change": "unchanged",
+      "before": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 2
+      },
+      "after": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 2
+      }
+    },
+    {
+      "from": "h1",
+      "to": "h3",
+      "requirement": "isolation",
+      "change": "unknown",
+      "before": {
+        "delivered": null,
+        "reply": false,
+        "basis": "echo-request",
+        "echoIn": 0,
+        "echoOut": 0,
+        "ingressDelta": 3,
+        "reason": "no-echo-at-ingress"
+      },
+      "after": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 2
+      }
+    },
+    {
+      "from": "h2",
+      "to": "h1",
+      "requirement": "staff",
+      "change": "unchanged",
+      "before": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 1
+      },
+      "after": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 1
+      }
+    },
+    {
+      "from": "h2",
+      "to": "h3",
+      "requirement": null,
+      "change": "unknown",
+      "before": {
+        "delivered": null,
+        "reply": false,
+        "basis": "echo-request",
+        "echoIn": 0,
+        "echoOut": 0,
+        "ingressDelta": 3,
+        "reason": "no-echo-at-ingress"
+      },
+      "after": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 2
+      }
+    },
+    {
+      "from": "h3",
+      "to": "h1",
+      "requirement": "isolation",
+      "change": "unknown",
+      "before": {
+        "delivered": null,
+        "reply": false,
+        "basis": "echo-request",
+        "echoIn": 0,
+        "echoOut": 0,
+        "ingressDelta": 3,
+        "reason": "no-echo-at-ingress"
+      },
+      "after": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 1
+      }
+    },
+    {
+      "from": "h3",
+      "to": "h2",
+      "requirement": null,
+      "change": "unknown",
+      "before": {
+        "delivered": null,
+        "reply": false,
+        "basis": "echo-request",
+        "echoIn": 0,
+        "echoOut": 0,
+        "ingressDelta": 3,
+        "reason": "no-echo-at-ingress"
+      },
+      "after": {
+        "delivered": true,
+        "reply": true,
+        "basis": "echo-request",
+        "echoIn": 1,
+        "echoOut": 1,
+        "ingressDelta": 1
+      }
+    }
+  ],
+  "added": 0,
+  "removed": 0,
+  "uncoveredChanges": [],
+  "unknownDirections": 4,
+  "accessPortChanges": [
+    {
+      "port": "leaf.eth3",
+      "before": 20,
+      "after": 10
+    }
+  ],
+  "linkChanges": [],
+  "candidate": {
+    "checksSha256": "293cc065654eea589655ae28fae5625f4a46848da3556c4666a1839f9b6733fa",
+    "requirements": [
+      {
+        "id": "staff",
+        "from": "h1",
+        "to": "h2",
+        "expect": "allow",
+        "before": "pass",
+        "after": "pass",
+        "change": "maintained"
+      },
+      {
+        "id": "isolation",
+        "from": "h1",
+        "to": "h3",
+        "expect": "allow",
+        "before": "unknown",
+        "after": "pass",
+        "change": "baseline-unknown"
+      },
+      {
+        "id": "staff",
+        "from": "h2",
+        "to": "h1",
+        "expect": "allow",
+        "before": "pass",
+        "after": "pass",
+        "change": "maintained"
+      },
+      {
+        "id": "isolation",
+        "from": "h3",
+        "to": "h1",
+        "expect": "allow",
+        "before": "unknown",
+        "after": "pass",
+        "change": "baseline-unknown"
+      }
+    ],
+    "newViolations": 0,
+    "beforeStatus": "unknown",
+    "afterStatus": "pass",
+    "decision": "unknown",
+    "changes": [
+      {
+        "from": "h1",
+        "to": "h3",
+        "before": [
+          "isolation",
+          "deny"
+        ],
+        "after": [
+          "isolation",
+          "allow"
+        ]
+      },
+      {
+        "from": "h3",
+        "to": "h1",
+        "before": [
+          "isolation",
+          "deny"
+        ],
+        "after": [
+          "isolation",
+          "allow"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "version": "0.5",
+  "checksSha256": "8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269",
+  "revisions": [
+    "3a31618e8345a4bdfaa46aff97b43ec6082b4554a78da28d545641eb03691318",
+    "da9fac589fdd67021d13b77e992db056ca8f8fbd4e40cc2421a9bc6b46b45fc3"
+  ],
+  "scope": {
+    "instance": "/",
+    "network": "lan",
+    "scenario": "steady",
+    "protocol": "icmp4",
+    "condition": "echo-request"
+  },
+  "basis": "static-access-membership",
+  "requirements": [
+    {
+      "id": "staff",
+      "from": "h1",
+      "to": "h2",
+      "expect": "allow",
+      "before": "pass",
+      "after": "pass",
+      "change": "maintained"
+    },
+    {
+      "id": "isolation",
+      "from": "h1",
+      "to": "h3",
+      "expect": "deny",
+      "before": "pass",
+      "after": "fail",
+      "change": "regression"
+    },
+    {
+      "id": "staff",
+      "from": "h2",
+      "to": "h1",
+      "expect": "allow",
+      "before": "pass",
+      "after": "pass",
+      "change": "maintained"
+    },
+    {
+      "id": "isolation",
+      "from": "h3",
+      "to": "h1",
+      "expect": "deny",
+      "before": "pass",
+      "after": "fail",
+      "change": "regression"
+    }
+  ],
+  "newViolations": 2,
+  "beforeStatus": "pass",
+  "afterStatus": "fail",
+  "decision": "fail",
+  "directions": [
+    {
+      "from": "h1",
+      "to": "h2",
+      "requirement": "staff",
+      "change": "unchanged",
+      "before": {
+        "delivered": true,
+        "basis": "access-membership"
+      },
+      "after": {
+        "delivered": true,
+        "basis": "access-membership"
+      }
+    },
+    {
+      "from": "h1",
+      "to": "h3",
+      "requirement": "isolation",
+      "change": "added",
+      "before": {
+        "delivered": false,
+        "basis": "access-membership"
+      },
+      "after": {
+        "delivered": true,
+        "basis": "access-membership"
+      }
+    },
+    {
+      "from": "h2",
+      "to": "h1",
+      "requirement": "staff",
+      "change": "unchanged",
+      "before": {
+        "delivered": true,
+        "basis": "access-membership"
+      },
+      "after": {
+        "delivered": true,
+        "basis": "access-membership"
+      }
+    },
+    {
+      "from": "h2",
+      "to": "h3",
+      "requirement": null,
+      "change": "added",
+      "before": {
+        "delivered": false,
+        "basis": "access-membership"
+      },
+      "after": {
+        "delivered": true,
+        "basis": "access-membership"
+      }
+    },
+    {
+      "from": "h3",
+      "to": "h1",
+      "requirement": "isolation",
+      "change": "added",
+      "before": {
+        "delivered": false,
+        "basis": "access-membership"
+      },
+      "after": {
+        "delivered": true,
+        "basis": "access-membership"
+      }
+    },
+    {
+      "from": "h3",
+      "to": "h2",
+      "requirement": null,
+      "change": "added",
+      "before": {
+        "delivered": false,
+        "basis": "access-membership"
+      },
+      "after": {
+        "delivered": true,
+        "basis": "access-membership"
+      }
+    }
+  ],
+  "added": 4,
+  "removed": 0,
+  "uncoveredChanges": [
+    [
+      "h2",
+      "h3"
+    ],
+    [
+      "h3",
+      "h2"
+    ]
+  ],
+  "unknownDirections": 0,
+  "accessPortChanges": [
+    {
+      "port": "leaf.eth3",
+      "before": 20,
+      "after": 10
+    }
+  ],
+  "linkChanges": []
+}

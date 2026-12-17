@@ -1,0 +1,40 @@
+{
+  "case": "before",
+  "network": "lan",
+  "modelSha256": "3a31618e8345a4bdfaa46aff97b43ec6082b4554a78da28d545641eb03691318",
+  "containers": {
+    "leaf": "clab-hnd05-before-leaf",
+    "h1": "clab-hnd05-before-h1",
+    "h2": "clab-hnd05-before-h2",
+    "h3": "clab-hnd05-before-h3"
+  },
+  "addresses": {
+    "h1": "192.0.2.11/24",
+    "h2": "192.0.2.12/24",
+    "h3": "192.0.2.13/24"
+  },
+  "links": {
+    "l1": [
+      "leaf:eth1",
+      "h1:eth1"
+    ],
+    "l2": [
+      "leaf:eth2",
+      "h2:eth1"
+    ],
+    "l3": [
+      "leaf:eth3",
+      "h3:eth1"
+    ]
+  },
+  "accessVids": {
+    "eth1": 10,
+    "eth2": 10,
+    "eth3": 20
+  },
+  "switchPort": {
+    "h1": "eth1",
+    "h2": "eth2",
+    "h3": "eth3"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "backend": "linux-bridge-access-v2",
+  "lab": "hnd05-after",
+  "realized": [
+    "point-to-point veth",
+    "Linux bridge VLAN filtering",
+    "IPv4 host addresses"
+  ],
+  "probes": [
+    "interface readiness",
+    "PVID/untagged status",
+    "ICMPv4 echo request per direction, including unrequested pairs"
+  ],
+  "notCovered": [
+    "vendor ASIC",
+    "IPSG",
+    "PACL",
+    "PVLAN",
+    "BGP",
+    "IPv6",
+    "L3 forwarding"
+  ],
+  "unsupportedInput": "reject",
+  "runtime": "not_run_by_build"
+}

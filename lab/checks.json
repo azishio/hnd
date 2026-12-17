@@ -1,0 +1,10 @@
+{
+  "version": "0.5",
+  "scenario": "steady",
+  "protocol": "icmp4",
+  "condition": "echo-request",
+  "requests": [
+    {"id": "staff", "from": "h1", "to": "h2", "expect": "allow", "direction": "both"},
+    {"id": "isolation", "from": "h1", "to": "h3", "expect": "deny", "direction": "both"}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "case": "after",
+  "network": "lan",
+  "modelSha256": "da9fac589fdd67021d13b77e992db056ca8f8fbd4e40cc2421a9bc6b46b45fc3",
+  "containers": {
+    "leaf": "clab-hnd05-after-leaf",
+    "h1": "clab-hnd05-after-h1",
+    "h2": "clab-hnd05-after-h2",
+    "h3": "clab-hnd05-after-h3"
+  },
+  "addresses": {
+    "h1": "192.0.2.11/24",
+    "h2": "192.0.2.12/24",
+    "h3": "192.0.2.13/24"
+  },
+  "links": {
+    "l1": [
+      "leaf:eth1",
+      "h1:eth1"
+    ],
+    "l2": [
+      "leaf:eth2",
+      "h2:eth1"
+    ],
+    "l3": [
+      "leaf:eth3",
+      "h3:eth1"
+    ]
+  },
+  "accessVids": {
+    "eth1": 10,
+    "eth2": 10,
+    "eth3": 10
+  },
+  "switchPort": {
+    "h1": "eth1",
+    "h2": "eth2",
+    "h3": "eth3"
+  }
+}

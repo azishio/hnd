@@ -1,0 +1,843 @@
+{
+  "version": "0.5",
+  "collectorVersion": "0.5",
+  "backend": "linux-netns",
+  "case": "after",
+  "mode": "static",
+  "modelSha256": "da9fac589fdd67021d13b77e992db056ca8f8fbd4e40cc2421a9bc6b46b45fc3",
+  "checksSha256": "8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269",
+  "runId": "hnd05-1b985a357b85b6e4d9c2cf3b",
+  "observedAt": "2026-12-17T14:21:12+00:00",
+  "finishedAt": "2026-12-17T14:21:14+00:00",
+  "kernel": "6.12.117+deb13-amd64",
+  "collectorSha256": "ed86ca2d9ce3d0e2bd696a28ea56291165b7cc65ad7cf428e7f7c7ee8d2329d6",
+  "initSha256": {
+    "leaf": "792d5104d9036790de1516059ea573d64487a06e44e8afa9720c714dd15cf065",
+    "h1": "36cd189614efbe0676c22c0622f879886dcf7227d537898ce9f546ef2cf15d8e",
+    "h2": "7af975518f2fd0377d7d111944fbde619f1a14c8e5c8d145876ae14ea8d0b87e",
+    "h3": "393a87bb8585b4ed0b19a5445de295df3498cc7ccb0123ed39d064bda747dc7c"
+  },
+  "tools": {
+    "python": "3.13.5",
+    "ip": "ip utility, iproute2-6.15.0, libbpf 1",
+    "bridge": "bridge utility, 6.15.0",
+    "ping": "ping from iputils 20240905"
+  },
+  "healthBefore": true,
+  "healthAfter": true,
+  "interfacesBefore": {
+    "leaf": {
+      "vlanFiltering": 1,
+      "br0": {
+        "ifindex": 5,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "0a:6b:db:18:6b:bd",
+        "operstate": "UP"
+      },
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "master": "br0",
+        "address": "fa:81:77:1b:c8:f0",
+        "operstate": "UP"
+      },
+      "eth2": {
+        "ifindex": 3,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "master": "br0",
+        "address": "76:12:30:b7:6f:a6",
+        "operstate": "UP"
+      },
+      "eth3": {
+        "ifindex": 4,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "master": "br0",
+        "address": "0a:6b:db:18:6b:bd",
+        "operstate": "UP"
+      }
+    },
+    "h1": {
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "e6:b0:0f:5c:b2:3d",
+        "operstate": "UP"
+      },
+      "ipv4": [
+        "192.0.2.11/24"
+      ]
+    },
+    "h2": {
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 3,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "3e:6f:83:84:8e:f6",
+        "operstate": "UP"
+      },
+      "ipv4": [
+        "192.0.2.12/24"
+      ]
+    },
+    "h3": {
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 4,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "f6:1a:b8:bf:34:a6",
+        "operstate": "UP"
+      },
+      "ipv4": [
+        "192.0.2.13/24"
+      ]
+    }
+  },
+  "interfacesAfter": {
+    "leaf": {
+      "vlanFiltering": 1,
+      "br0": {
+        "ifindex": 5,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "0a:6b:db:18:6b:bd",
+        "operstate": "UP"
+      },
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "master": "br0",
+        "address": "fa:81:77:1b:c8:f0",
+        "operstate": "UP"
+      },
+      "eth2": {
+        "ifindex": 3,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "master": "br0",
+        "address": "76:12:30:b7:6f:a6",
+        "operstate": "UP"
+      },
+      "eth3": {
+        "ifindex": 4,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "master": "br0",
+        "address": "0a:6b:db:18:6b:bd",
+        "operstate": "UP"
+      }
+    },
+    "h1": {
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 2,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "e6:b0:0f:5c:b2:3d",
+        "operstate": "UP"
+      },
+      "ipv4": [
+        "192.0.2.11/24"
+      ]
+    },
+    "h2": {
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 3,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "3e:6f:83:84:8e:f6",
+        "operstate": "UP"
+      },
+      "ipv4": [
+        "192.0.2.12/24"
+      ]
+    },
+    "h3": {
+      "eth1": {
+        "ifindex": 2,
+        "link_index": 4,
+        "flags": [
+          "BROADCAST",
+          "MULTICAST",
+          "UP",
+          "LOWER_UP"
+        ],
+        "address": "f6:1a:b8:bf:34:a6",
+        "operstate": "UP"
+      },
+      "ipv4": [
+        "192.0.2.13/24"
+      ]
+    }
+  },
+  "bridgeVlans": [
+    {
+      "ifname": "eth1",
+      "vlans": [
+        {
+          "vlan": 10,
+          "flags": [
+            "PVID",
+            "Egress Untagged"
+          ]
+        }
+      ]
+    },
+    {
+      "ifname": "eth2",
+      "vlans": [
+        {
+          "vlan": 10,
+          "flags": [
+            "PVID",
+            "Egress Untagged"
+          ]
+        }
+      ]
+    },
+    {
+      "ifname": "eth3",
+      "vlans": [
+        {
+          "vlan": 10,
+          "flags": [
+            "PVID",
+            "Egress Untagged"
+          ]
+        }
+      ]
+    }
+  ],
+  "bridgeVlansAfter": [
+    {
+      "ifname": "eth1",
+      "vlans": [
+        {
+          "vlan": 10,
+          "flags": [
+            "PVID",
+            "Egress Untagged"
+          ]
+        }
+      ]
+    },
+    {
+      "ifname": "eth2",
+      "vlans": [
+        {
+          "vlan": 10,
+          "flags": [
+            "PVID",
+            "Egress Untagged"
+          ]
+        }
+      ]
+    },
+    {
+      "ifname": "eth3",
+      "vlans": [
+        {
+          "vlan": 10,
+          "flags": [
+            "PVID",
+            "Egress Untagged"
+          ]
+        }
+      ]
+    }
+  ],
+  "neighboursBefore": {
+    "h1": [
+      {
+        "dst": "192.0.2.13",
+        "dev": "eth1",
+        "lladdr": "f6:1a:b8:bf:34:a6",
+        "state": [
+          "PERMANENT"
+        ]
+      },
+      {
+        "dst": "192.0.2.12",
+        "dev": "eth1",
+        "lladdr": "3e:6f:83:84:8e:f6",
+        "state": [
+          "PERMANENT"
+        ]
+      }
+    ],
+    "h2": [
+      {
+        "dst": "192.0.2.11",
+        "dev": "eth1",
+        "lladdr": "e6:b0:0f:5c:b2:3d",
+        "state": [
+          "PERMANENT"
+        ]
+      },
+      {
+        "dst": "192.0.2.13",
+        "dev": "eth1",
+        "lladdr": "f6:1a:b8:bf:34:a6",
+        "state": [
+          "PERMANENT"
+        ]
+      }
+    ],
+    "h3": [
+      {
+        "dst": "192.0.2.11",
+        "dev": "eth1",
+        "lladdr": "e6:b0:0f:5c:b2:3d",
+        "state": [
+          "PERMANENT"
+        ]
+      },
+      {
+        "dst": "192.0.2.12",
+        "dev": "eth1",
+        "lladdr": "3e:6f:83:84:8e:f6",
+        "state": [
+          "PERMANENT"
+        ]
+      }
+    ]
+  },
+  "captureComplete": true,
+  "probes": [
+    {
+      "from": "h1",
+      "to": "h2",
+      "direct": true,
+      "route": {
+        "dst": "192.0.2.12",
+        "dev": "eth1",
+        "prefsrc": "192.0.2.11",
+        "flags": [],
+        "uid": 0,
+        "cache": []
+      },
+      "icmpId": 5001,
+      "icmpSeq": 1,
+      "ingressBefore": 0,
+      "ingressAfter": 1,
+      "ingressDelta": 1,
+      "echoIn": 1,
+      "echoOut": 1,
+      "reply": true,
+      "pingExit": 0,
+      "ping": "PING 192.0.2.12 (192.0.2.12) from 192.0.2.11 eth1: 56(84) bytes of data.\n64 bytes from 192.0.2.12: icmp_seq=1 ttl=64 time=0.691 ms\n\n--- 192.0.2.12 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.691/0.691/0.691/0.000 ms\n",
+      "captureStatistics": {
+        "eth1": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth2": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth3": {
+          "packets": 1,
+          "drops": 0
+        }
+      },
+      "frames": [
+        {
+          "port": "eth1",
+          "flow": "in",
+          "type": "echo",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.12",
+          "ident": 5001,
+          "seq": 1
+        },
+        {
+          "port": "eth1",
+          "flow": "out",
+          "type": "reply",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.11",
+          "ident": 5001,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.12",
+          "ident": 5001,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "in",
+          "type": "reply",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.11",
+          "ident": 5001,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.12",
+          "ident": 5001,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "from": "h2",
+      "to": "h1",
+      "direct": true,
+      "route": {
+        "dst": "192.0.2.11",
+        "dev": "eth1",
+        "prefsrc": "192.0.2.12",
+        "flags": [],
+        "uid": 0,
+        "cache": []
+      },
+      "icmpId": 5002,
+      "icmpSeq": 1,
+      "ingressBefore": 1,
+      "ingressAfter": 2,
+      "ingressDelta": 1,
+      "echoIn": 1,
+      "echoOut": 1,
+      "reply": true,
+      "pingExit": 0,
+      "ping": "PING 192.0.2.11 (192.0.2.11) from 192.0.2.12 eth1: 56(84) bytes of data.\n64 bytes from 192.0.2.11: icmp_seq=1 ttl=64 time=0.356 ms\n\n--- 192.0.2.11 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.356/0.356/0.356/0.000 ms\n",
+      "captureStatistics": {
+        "eth1": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth2": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth3": {
+          "packets": 0,
+          "drops": 0
+        }
+      },
+      "frames": [
+        {
+          "port": "eth1",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.11",
+          "ident": 5002,
+          "seq": 1
+        },
+        {
+          "port": "eth1",
+          "flow": "in",
+          "type": "reply",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.12",
+          "ident": 5002,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "in",
+          "type": "echo",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.11",
+          "ident": 5002,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "out",
+          "type": "reply",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.12",
+          "ident": 5002,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "from": "h1",
+      "to": "h3",
+      "direct": true,
+      "route": {
+        "dst": "192.0.2.13",
+        "dev": "eth1",
+        "prefsrc": "192.0.2.11",
+        "flags": [],
+        "uid": 0,
+        "cache": []
+      },
+      "icmpId": 5003,
+      "icmpSeq": 1,
+      "ingressBefore": 2,
+      "ingressAfter": 3,
+      "ingressDelta": 1,
+      "echoIn": 1,
+      "echoOut": 1,
+      "reply": true,
+      "pingExit": 0,
+      "ping": "PING 192.0.2.13 (192.0.2.13) from 192.0.2.11 eth1: 56(84) bytes of data.\n64 bytes from 192.0.2.13: icmp_seq=1 ttl=64 time=0.495 ms\n\n--- 192.0.2.13 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.495/0.495/0.495/0.000 ms\n",
+      "captureStatistics": {
+        "eth1": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth2": {
+          "packets": 1,
+          "drops": 0
+        },
+        "eth3": {
+          "packets": 2,
+          "drops": 0
+        }
+      },
+      "frames": [
+        {
+          "port": "eth1",
+          "flow": "in",
+          "type": "echo",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.13",
+          "ident": 5003,
+          "seq": 1
+        },
+        {
+          "port": "eth1",
+          "flow": "out",
+          "type": "reply",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.11",
+          "ident": 5003,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.13",
+          "ident": 5003,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.13",
+          "ident": 5003,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "in",
+          "type": "reply",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.11",
+          "ident": 5003,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "from": "h3",
+      "to": "h1",
+      "direct": true,
+      "route": {
+        "dst": "192.0.2.11",
+        "dev": "eth1",
+        "prefsrc": "192.0.2.13",
+        "flags": [],
+        "uid": 0,
+        "cache": []
+      },
+      "icmpId": 5004,
+      "icmpSeq": 1,
+      "ingressBefore": 1,
+      "ingressAfter": 2,
+      "ingressDelta": 1,
+      "echoIn": 1,
+      "echoOut": 1,
+      "reply": true,
+      "pingExit": 0,
+      "ping": "PING 192.0.2.11 (192.0.2.11) from 192.0.2.13 eth1: 56(84) bytes of data.\n64 bytes from 192.0.2.11: icmp_seq=1 ttl=64 time=0.423 ms\n\n--- 192.0.2.11 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.423/0.423/0.423/0.000 ms\n",
+      "captureStatistics": {
+        "eth1": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth2": {
+          "packets": 0,
+          "drops": 0
+        },
+        "eth3": {
+          "packets": 2,
+          "drops": 0
+        }
+      },
+      "frames": [
+        {
+          "port": "eth1",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.11",
+          "ident": 5004,
+          "seq": 1
+        },
+        {
+          "port": "eth1",
+          "flow": "in",
+          "type": "reply",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.13",
+          "ident": 5004,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "in",
+          "type": "echo",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.11",
+          "ident": 5004,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "out",
+          "type": "reply",
+          "src": "192.0.2.11",
+          "dst": "192.0.2.13",
+          "ident": 5004,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "from": "h2",
+      "to": "h3",
+      "direct": true,
+      "route": {
+        "dst": "192.0.2.13",
+        "dev": "eth1",
+        "prefsrc": "192.0.2.12",
+        "flags": [],
+        "uid": 0,
+        "cache": []
+      },
+      "icmpId": 5005,
+      "icmpSeq": 1,
+      "ingressBefore": 2,
+      "ingressAfter": 3,
+      "ingressDelta": 1,
+      "echoIn": 1,
+      "echoOut": 1,
+      "reply": true,
+      "pingExit": 0,
+      "ping": "PING 192.0.2.13 (192.0.2.13) from 192.0.2.12 eth1: 56(84) bytes of data.\n64 bytes from 192.0.2.13: icmp_seq=1 ttl=64 time=0.603 ms\n\n--- 192.0.2.13 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.603/0.603/0.603/0.000 ms\n",
+      "captureStatistics": {
+        "eth1": {
+          "packets": 0,
+          "drops": 0
+        },
+        "eth2": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth3": {
+          "packets": 2,
+          "drops": 0
+        }
+      },
+      "frames": [
+        {
+          "port": "eth2",
+          "flow": "in",
+          "type": "echo",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.13",
+          "ident": 5005,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "out",
+          "type": "reply",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.12",
+          "ident": 5005,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.13",
+          "ident": 5005,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "in",
+          "type": "reply",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.12",
+          "ident": 5005,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "from": "h3",
+      "to": "h2",
+      "direct": true,
+      "route": {
+        "dst": "192.0.2.12",
+        "dev": "eth1",
+        "prefsrc": "192.0.2.13",
+        "flags": [],
+        "uid": 0,
+        "cache": []
+      },
+      "icmpId": 5006,
+      "icmpSeq": 1,
+      "ingressBefore": 3,
+      "ingressAfter": 4,
+      "ingressDelta": 1,
+      "echoIn": 1,
+      "echoOut": 1,
+      "reply": true,
+      "pingExit": 0,
+      "ping": "PING 192.0.2.12 (192.0.2.12) from 192.0.2.13 eth1: 56(84) bytes of data.\n64 bytes from 192.0.2.12: icmp_seq=1 ttl=64 time=0.401 ms\n\n--- 192.0.2.12 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms\nrtt min/avg/max/mdev = 0.401/0.401/0.401/0.000 ms\n",
+      "captureStatistics": {
+        "eth1": {
+          "packets": 0,
+          "drops": 0
+        },
+        "eth2": {
+          "packets": 2,
+          "drops": 0
+        },
+        "eth3": {
+          "packets": 2,
+          "drops": 0
+        }
+      },
+      "frames": [
+        {
+          "port": "eth2",
+          "flow": "out",
+          "type": "echo",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.12",
+          "ident": 5006,
+          "seq": 1
+        },
+        {
+          "port": "eth2",
+          "flow": "in",
+          "type": "reply",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.13",
+          "ident": 5006,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "in",
+          "type": "echo",
+          "src": "192.0.2.13",
+          "dst": "192.0.2.12",
+          "ident": 5006,
+          "seq": 1
+        },
+        {
+          "port": "eth3",
+          "flow": "out",
+          "type": "reply",
+          "src": "192.0.2.12",
+          "dst": "192.0.2.13",
+          "ident": 5006,
+          "seq": 1
+        }
+      ]
+    }
+  ]
+}

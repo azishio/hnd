@@ -1,0 +1,164 @@
+{
+  "records": [
+    {
+      "kind": "responsibility",
+      "scope": "/areaA/rack",
+      "id": "up",
+      "spec": {
+        "network": "lan",
+        "endpoint": "leaf.eth2",
+        "bindings": [
+          {
+            "id": "control",
+            "vid": 120,
+            "vlan": "mgmt"
+          }
+        ],
+        "requiresTags": [
+          120
+        ]
+      }
+    },
+    {
+      "kind": "responsibility",
+      "scope": "/areaA",
+      "id": "uplink",
+      "spec": {
+        "network": "lan",
+        "endpoint": "@rack.up",
+        "bindings": [
+          {
+            "id": "management",
+            "vid": 120
+          }
+        ],
+        "requiresTags": [
+          120
+        ]
+      }
+    },
+    {
+      "kind": "responsibility",
+      "scope": "/areaB/rack",
+      "id": "up",
+      "spec": {
+        "network": "lan",
+        "endpoint": "leaf.eth2",
+        "bindings": [
+          {
+            "id": "control",
+            "vid": 120,
+            "vlan": "mgmt"
+          }
+        ],
+        "requiresTags": [
+          120
+        ]
+      }
+    },
+    {
+      "kind": "responsibility",
+      "scope": "/areaB",
+      "id": "uplink",
+      "spec": {
+        "network": "lan",
+        "endpoint": "@rack.up",
+        "bindings": [
+          {
+            "id": "admin",
+            "vid": 120
+          }
+        ],
+        "requiresTags": [
+          120
+        ]
+      }
+    },
+    {
+      "kind": "topology",
+      "scope": "/:fabric",
+      "id": "interArea",
+      "spec": {
+        "layer": "l2",
+        "kind": "ethernet",
+        "from": "@areaA.uplink",
+        "to": "@areaB.uplink",
+        "direction": "both",
+        "services": [
+          {
+            "id": "mgmt",
+            "from": "management",
+            "to": "admin"
+          }
+        ]
+      }
+    }
+  ],
+  "bindings": {
+    "/areaA/rack:export:up": {
+      "trace": [
+        "/areaA/rack:export:up",
+        "/areaA/rack:lan:leaf.eth2"
+      ],
+      "aliases": {},
+      "promised": {
+        "control": 120
+      },
+      "actual": {
+        "control": 120
+      }
+    },
+    "/areaA:export:uplink": {
+      "trace": [
+        "/areaA:export:uplink",
+        "/areaA/rack:export:up",
+        "/areaA/rack:lan:leaf.eth2"
+      ],
+      "aliases": {
+        "management": "control"
+      },
+      "promised": {
+        "management": 120
+      },
+      "actual": {
+        "management": 120
+      }
+    },
+    "/areaB/rack:export:up": {
+      "trace": [
+        "/areaB/rack:export:up",
+        "/areaB/rack:lan:leaf.eth2"
+      ],
+      "aliases": {},
+      "promised": {
+        "control": 120
+      },
+      "actual": {
+        "control": 120
+      }
+    },
+    "/areaB:export:uplink": {
+      "trace": [
+        "/areaB:export:uplink",
+        "/areaB/rack:export:up",
+        "/areaB/rack:lan:leaf.eth2"
+      ],
+      "aliases": {
+        "admin": "control"
+      },
+      "promised": {
+        "admin": 120
+      },
+      "actual": {
+        "admin": 120
+      }
+    }
+  },
+  "links": {
+    "/:fabric:link:interArea": [
+      "/areaA/rack:lan:leaf.eth2",
+      "/areaB/rack:lan:leaf.eth2"
+    ]
+  },
+  "findings": []
+}
