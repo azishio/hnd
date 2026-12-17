@@ -4,12 +4,12 @@
 
 ## 再現方法
 
-配布物のルートで Python 3.10 以上と jsonschema 4 系を使用する。CUE CLI が PATH 上にあれば、テストは各版を個別に `cue export` して Python が読んだ具体値と照合する。
+リポジトリ直下で [開発環境の準備](../README.md) を済ませ、mise で固定した Python と jsonschemaを使用する。CUE CLI が PATH 上にあれば、テストは各版を個別に `cue export` して Python が読んだ具体値と照合する。
 
 ```sh
-python3 -B hierarchy/check.py
-python3 -B hierarchy/expand.py hierarchy/before.cue
-python3 -B hierarchy/expand.py hierarchy/after.cue
+mise exec -- uv run --locked python -B hierarchy/check.py
+mise exec -- uv run --locked python -B hierarchy/expand.py hierarchy/before.cue
+mise exec -- uv run --locked python -B hierarchy/expand.py hierarchy/after.cue
 ```
 
 | 観点 | before.cue | after.cue |

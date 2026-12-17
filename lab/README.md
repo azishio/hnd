@@ -1,6 +1,6 @@
 # HND v0.5　転送の差分を比較する
 
-この節の作業ディレクトリは lab/。通常の再検算には Python 3.10 以上を使う。compare.py は機器に接続しない。実際に収集する場合は [専用 Linux VM](../measurement/README.md) または [containerlab](DOCKER.md) の手順を参照する。
+この節の作業ディレクトリは lab/。[リポジトリ直下での準備](../README.md) を済ませ、mise を使う。compare.py は機器に接続しない。実際に収集する場合は [専用 Linux VM](../measurement/README.md) または [containerlab](DOCKER.md) の手順を参照する。
 
 ## 設計と基準要件
 
@@ -14,7 +14,7 @@ before.cue と after.cue を独立して読む。単一 L2 Network、1台の Lin
 
 ~~~sh
 pin=8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269
-python3 -B compare.py --pin "$pin" --static --candidate candidate.json
+mise exec -- uv run --locked python -B compare.py --pin "$pin" --static --candidate candidate.json
 ~~~
 
 期待終了値は 1。標準出力は JSON。既定の基準は checks.json。外部の基準を渡すときは --baseline と --pin を組み合わせる。--pin の省略や不一致は 2。--static では VLAN 所属だけで直接転送を予測する。
@@ -22,7 +22,7 @@ python3 -B compare.py --pin "$pin" --static --candidate candidate.json
 ## 観測値の照合
 
 ~~~sh
-python3 -B compare.py --pin "$pin" --reports ../measurement/static/before.json ../measurement/static/after.json --candidate candidate.json
+mise exec -- uv run --locked python -B compare.py --pin "$pin" --reports ../measurement/static/before.json ../measurement/static/after.json --candidate candidate.json
 ~~~
 
 static は近隣情報を固定した実測。dynamic に変えると動的 ARP の試行を再生できる。両コマンドとも変更後に確認された違反があるため終了値 1。全結果は [固定時](../results/static.json) と [動的 ARP 時](../results/dynamic.json) に収録。入力 JSON と出力 JSON の役割は異なる。
@@ -44,8 +44,8 @@ static は近隣情報を固定した実測。dynamic に変えると動的 ARP 
 ## 生成物と自動テスト
 
 ~~~sh
-python3 -B -m unittest discover -v
-python3 -B build.py
+mise exec -- uv run --locked python -B -m unittest discover -v
+mise exec -- uv run --locked python -B build.py
 ~~~
 
 テストは生成予定のファイルと配布済みファイルの一致を検査する。build.py は out/ の同名ファイルを更新するため、再生成が必要なときだけ実行する。CUE CLI があると両版を個別に export して Python で読んだ値と照合する。modelSha256 は入力順を保った JSON の UTF-8 表現（build.dumps）に対するもので、意味上の等価性を表すハッシュではない。変更した設計に既存の観測記録を使い回さない。

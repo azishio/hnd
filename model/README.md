@@ -1,9 +1,9 @@
 # HND v0.5 正規化レコードと受け入れ例
 
-配布物の最上位で Python 3.10 以上と jsonschema 4 系を使い、次のコマンドを実行する。配備やネットワーク接続は不要。期待結果との不一致は終了値が非ゼロになる。
+リポジトリ直下で [開発環境の準備](../README.md) を済ませ、mise で固定した Python と jsonschemaを使い、次のコマンドを実行する。配備やネットワーク接続は不要。期待結果との不一致は終了値が非ゼロになる。
 
 ```sh
-python3 -B model/check.py
+mise exec -- uv run --locked python -B model/check.py
 ```
 
 ## 何を検査するか
@@ -14,7 +14,7 @@ python3 -B model/check.py
 |固定要件|[45 型の検算表](coverage.md) の 180 例を照合|各型で選んだ 1 項目への条件。全例が構造上有効で、違反と未判定の区別も検査|
 |関係|公開契約、サービス ID、集合と順序列、条件付き認可、DNAT、RT、共有リスク|下記の限定された評価規則。機器での動作には別の証拠が必要|
 
-[表現要件](https://chatgpt.com/space/page_d2e852bfc19081919e40a215b5c04de6) にある項目名とレビュー観点は registry.json に収録した。path は途中の辞書キーを省略した概念上の位置。lab と evidence は将来の検証方法と必要な証拠を含み、実装済みを表さない。examples.json の各レコードは独立した例であり、45 件を一つのネットワークとして参照解決しない。
+[7分野45項目](coverage.md) の項目名とレビュー観点は registry.json に収録した。path は途中の辞書キーを省略した概念上の位置。lab と evidence は将来の検証方法と必要な証拠を含み、実装済みを表さない。examples.json の各レコードは独立した例であり、45 件を一つのネットワークとして参照解決しない。
 
 ## 45 型の固定要件
 
@@ -25,7 +25,7 @@ cases.json は kind ごとに検査する spec 直下の欄、演算、基準、
 coverage.md は検算時に入力と照合する。検算データを変更した場合は model ディレクトリで再生成できる。
 
 ```sh
-python3 -B -c 'import check; (check.ROOT / "coverage.md").write_text(check.coverage_table(), encoding="utf-8")'
+mise exec -- uv run --locked python -B -c 'import check; (check.ROOT / "coverage.md").write_text(check.coverage_table(), encoding="utf-8")'
 ```
 
 ## 正規化と関係の評価規則

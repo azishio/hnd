@@ -1,20 +1,19 @@
 # HND v0.5　検証用サンプルと実測結果
 
-[HND Draft v0.5](https://chatgpt.com/space/page_d3d9054bee7c8191b45e6ca1a6e2d82b) の比較規則を手元で検算する。**最初に `python3 -B run.py` を実行する。** 保存した観測記録を使うため、Docker・実機・管理者権限は不要。正常に完了すると終了値は 0 になる。
+[HND Draft v0.5](specification.md) の比較規則を手元で検算する。保存した観測記録を使うため、Docker・実機・管理者権限は不要。正常に完了すると終了値は 0 になる。
 
-## 1. ZIP を展開して検算する
+## 1. サンプルを検算する
 
-Python 3.10 以上、`jsonschema` 4.18 以上の 4 系、`sh` を使う。以下は Linux または macOS の例。ZIP を展開したディレクトリから実行する。依存パッケージを取得する場合は初回にネットワーク接続が必要になる。
+リポジトリ直下で [mise](https://mise.jdx.dev/getting-started.html) を使う。初回はツールと依存パッケージの取得にネットワーク接続が必要になる。
 
 ```sh
-cd hnd-v05
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements.txt
-python3 -B run.py
+mise trust
+mise install
+mise run setup
+mise run test
 ```
 
-付属のテストは、違反や未判定も含めて期待結果に一致するかを確かめる。`run.py` は配備を行わず、配布済みの生成物を上書きしない。CUE CLI がある場合は4ファイルの具体値と構文も照合する。ない場合は JSON 形式の具体値で検算する。
+違反や未判定も含めて期待結果に一致するかを確かめる。`run.py` は配備を行わず、生成物を上書きしない。CUE CLI で4ファイルの具体値と構文を照合し、CLI とコミット規約のテストも行う。
 
 | ディレクトリ | 収録内容 | 確認できること |
 |---|---|---|
@@ -32,7 +31,7 @@ python3 -B run.py
 
 ```sh
 pin=8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269
-python3 -B lab/compare.py --static --pin "$pin" --candidate lab/candidate.json
+mise run hnd -- compare lab/before.cue lab/after.cue --baseline lab/checks.json --static --pin "$pin" --candidate lab/candidate.json
 ```
 
 **終了値 1 が期待結果。** `newViolations` は2、`added` は4、`uncoveredChanges` は h2 → h3 と h3 → h2 となる。`candidate.afterStatus` は `pass` だが、基準側の `decision` は `fail` のままになる。CI では変更候補から独立した承認済みの値を `--pin` に渡す。
@@ -40,7 +39,7 @@ python3 -B lab/compare.py --static --pin "$pin" --candidate lab/candidate.json
 ### 保存した実測を再生する
 
 ```sh
-python3 -B lab/compare.py --pin "$pin" --reports measurement/static/before.json measurement/static/after.json
+mise run hnd -- compare lab/before.cue lab/after.cue --baseline lab/checks.json --pin "$pin" --reports measurement/static/before.json measurement/static/after.json
 ```
 
 `--static` は設計上の VLAN 所属を比較するオプションである。`measurement/static/` は近隣情報を固定して ICMP を送った実験の記録を指す。別の試験として `measurement/dynamic/` の2ファイルに置き換えると、ARP 解決に任せた結果を確認できる。
@@ -56,8 +55,8 @@ python3 -B lab/compare.py --pin "$pin" --reports measurement/static/before.json 
 ## 3. 公開サービスの対応だけを削除する
 
 ```sh
-python3 -B hierarchy/expand.py hierarchy/before.cue
-python3 -B hierarchy/expand.py hierarchy/after.cue
+mise run hnd -- expand hierarchy/before.cue
+mise run hnd -- expand hierarchy/after.cue
 ```
 
 どちらもリンクは1本で、両拠点の rack は独立している。変更前の `records` には `management` と `admin` の対応が残る。変更後は `services` が空になり、`findings` に VID 120 の `unmapped-common-tag` が1件出る。警告だけなので終了値は 0。契約違反、非公開、再公開の循環、同じタグ集合内でのサービスの入れ替えは `hierarchy/check.py` でも検査できる。
