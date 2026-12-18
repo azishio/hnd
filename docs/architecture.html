@@ -22,6 +22,7 @@
   <nav class="toc" aria-label="仕組みと階層の目次">
     <strong>仕組みと階層</strong>
     <a href="#flow">入力から判定まで</a>
+    <a href="#ir">Rust の共通 IR</a>
     <a href="#model">設計の読み方</a>
     <a href="#rules">要件の固定と比較</a>
     <a href="#evidence">予測と実測の違い</a>
@@ -30,14 +31,14 @@
   </nav>
   <article class="prose">
     <div class="hero"><p class="kicker">Architecture</p><h1>HND は設計を<span>どう読み解くか</span></h1>
-      <p>会議室の例で、設定の 1 行から通信の変化を導く手順を説明します。後半では、設計を複数の担当者に分けるときの<a href="#boundary">拠点間の接続</a>を扱います。</p>
+      <p>東京と大阪で同じラック設計を使うとき、テンプレートの 1 行を変えるとどこまで通信が広がるでしょうか。<a href="#ir">Rust の共通 IR</a> で経路を追い、後半では<a href="#evidence">実測との違い</a>や<a href="#boundary">階層の作り方</a>を説明します。</p>
     </div>
     <section id="flow"><h2>設計と、守りたい条件を分けておく</h2>
-      <p>HND は手元でファイルを読み、JSON で結果を返すコマンドラインツールです。<code>compare</code> に渡す設計ファイルは、現行の構成と変更案です。守りたい条件を別のファイルに置くと、設計を編集しても合否の基準が変わりません。</p>
+      <p>HND は手元でファイルを読み、JSON で結果を返すコマンドラインツールです。<code>impact</code> や <code>compare</code> に渡す設計ファイルは、現行の構成と変更案です。守りたい条件を別のファイルに置くと、設計を編集しても合否の基準が変わりません。</p>
       <figure class="flow grid-bg">
         <div class="inputs"><div><strong>現行の設計</strong><code>before.cue</code></div><div><strong>変更案</strong><code>after.cue</code></div></div>
         <span aria-hidden="true">↓</span>
-        <div class="core"><strong>それぞれの設計で端末とポートを対応付ける</strong><span>VLAN からの予測、または両版の観測記録を使う</span></div>
+        <div class="core"><strong>それぞれの設計で端末とポートを対応付ける</strong><span>impact は共通 IR で経路を予測。ラボの実測記録は compare で再生</span></div>
         <span aria-hidden="true">↓</span>
         <div class="core"><strong>同じ基準要件と照合する</strong><code>checks.json + SHA-256</code></div>
         <span aria-hidden="true">↓</span>
@@ -45,8 +46,42 @@
         <figcaption>2 つの設計は独立して評価します。両方の CUE を 1 つの設定として結合すると、変更点を追跡できなくなります。</figcaption>
       </figure>
     </section>
+    <section id="ir">
+      <h2>ラックの 1 行を変えると、2 拠点で何が起きるか</h2>
+      <p><a href="https://github.com/azishio/hnd/tree/main/examples/branches">東京と大阪の例</a>では、どちらにも社員 PC と来客 PC があります。両拠点を結ぶ回線は社内用 VLAN 10 だけを通します。来客用 VLAN 20 は同じ番号でも拠点間ではつながりません。</p>
+      <figure class="boundary grid-bg">
+        <div class="root-node"><strong>拠点間リンク · wan</strong><code>VLAN 10</code></div>
+        <div class="branches">
+          <div><strong>東京</strong><code>@tokyo.uplink</code><span>rack → leaf.eth3</span>
+            <div><b>社員 PC · 10</b><span>来客 PC · 20 → 10</span></div>
+          </div>
+          <div><strong>大阪</strong><code>@osaka.uplink</code><span>rack → leaf.eth3</span>
+            <div><b>社員 PC · 10</b><span>来客 PC · 20 → 10</span></div>
+          </div>
+        </div>
+        <figcaption>共通の rack テンプレートで eth2 を guest から staff に変更。東京と大阪の来客 PC が両方とも社内に入ります。</figcaption>
+      </figure>
+      <h3>1. 機器の名前に拠点を付けて区別する</h3>
+      <p>Rust の <code>compile</code> は、階層やテンプレートを展開した結果を中間表現（IR）にまとめます。例えば <code>@tokyo.uplink</code> は <code>@rack.up</code> を経由して <code>/tokyo/rack:lan:leaf.eth3</code> に解決されます。<code>bindings</code> に名前をたどった履歴を残し、<code>links</code> には実際の配線を 1 回だけ登録します。</p>
+      <h3>2. 通信できる経路を調べる</h3>
+      <p><code>impact</code> は両版を同じ IR に展開し、端末を起点にスイッチと VLAN の組をたどります。トランクでは両端で通せるタグだけを使います。変更後、東京の来客 PC から大阪の社員 PC まで次の経路が見つかります。</p>
+      <pre class="sample"><code>/tokyo/rack:lan:link:room
+          ↓
+/:fabric:link:wan
+          ↓
+/osaka/rack:lan:link:desk</code></pre>
+      <h3>3. 12 方向を同じ基準で比べる</h3>
+      <p>変更前に届くのは社員間の 2 方向です。変更後は全 12 方向が通るため、追加は 10 方向です。</p>
+      <div class="steps">
+        <div><b>転送追加</b><code>10 方向</code><span>4 台の全組を確認</span></div>
+        <div><b>分離違反</b><code>4 方向</code><span class="fail">他拠点の社員と来客</span></div>
+        <div><b>要件外の変化</b><code>6 方向</code><span>要件の追加を検討</span></div>
+      </div>
+      <p>要件外の 6 方向は、同じ拠点内の社員と来客の間が計 4 方向、拠点をまたぐ来客同士が 2 方向です。<a href="reference.html#impact">この判定を手元で再現する →</a></p>
+      <p class="fine"><a href="https://github.com/azishio/hnd/blob/main/IR.md">IR の設計と Rust の型</a> · 本例はフレームの L2 転送予測です。ルーターや ACL、実機での疎通は対象外です。</p>
+    </section>
     <section id="model"><h2>1 台の端末から設定をたどる</h2>
-      <p><a href="https://github.com/azishio/hnd/blob/main/lab/before.cue">現行の設計</a>は <code>package lab</code> に続いて、<code>topology</code> に具体的な JSON の値を記述します。ネットワーク <code>lan</code> にある 3 か所を、h3 から順に読みます。</p>
+      <p><a href="https://github.com/azishio/hnd/blob/main/lab/before.cue">会議室の設計</a>は <code>package lab</code> に続いて、<code>topology</code> に具体的な JSON の値を記述します。ネットワーク <code>lan</code> にある 3 か所を、h3 から順に読みます。</p>
       <h3>1. ケーブルの反対側を調べる</h3>
       <pre class="sample"><code>"l3": {"from": "leaf.eth3", "to": "h3.eth1", "direction": "both"}</code></pre>
       <p><code>networks.lan.links</code> の l3 は 3 番目のケーブルに付けた ID です。h3 の端子 eth1 はスイッチ leaf の eth3 につながり、両方向に送受信できます。</p>

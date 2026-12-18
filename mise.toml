@@ -1,4 +1,5 @@
 [tools]
+rust = { version = "1.93.1", components = "clippy,rustfmt" }
 python = "3.12.14"
 cue = "0.18.1"
 uv = "0.13.17"
@@ -21,9 +22,27 @@ depends = ["deps", "hooks"]
 
 [tasks.hnd]
 description = "HND の検証・展開・生成・比較を実行する"
-run = "uv run --locked python -m hnd"
+# Keep the original v0.5 tools available for the measured lab and JSON schema.
+run = '''
+#!/bin/sh
+case "$1" in
+  validate|expand|build|compare) exec uv run --locked python -m hnd "$@" ;;
+  --help|-h|"") cargo run --quiet --locked -- --help || exit $?
+    printf '\nOther commands via mise run hnd -- (v0.5): validate, expand, build, compare\n' ;;
+  *) exec cargo run --quiet --locked -- "$@" ;;
+esac
+'''
+
+[tasks.rust-check]
+description = "Rust の整形・静的検査・IR と CLI のテストを実行する"
+run = [
+  "cargo fmt --all -- --check",
+  "cargo clippy --locked --all-targets -- -D warnings",
+  "cargo test --locked",
+]
 
 [tasks.test]
+depends = ["rust-check"]
 description = "検算と回帰テストを実行する"
 run = [
   "cue version",

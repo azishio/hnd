@@ -14,7 +14,12 @@
 
 ## 開発と検証
 
-1. 作業前に既存の変更を確認し、利用者の編集を保持する。ツールの版は `mise.toml`、Python の依存関係は `pyproject.toml` と `uv.lock` で管理する。`mise trust`、`mise install`、`mise run setup` の順で準備する。
+1. 作業前に既存の変更を確認し、利用者の編集を保持する。ツールの版は `mise.toml`、Rust の依存関係は `Cargo.toml` と `Cargo.lock`、Python の依存関係は `pyproject.toml` と `uv.lock` で管理する。`mise trust`、`mise install`、`mise run setup` の順で準備する。
 2. 挙動の変更には回帰テストを追加する。変更した領域を個別に検証し、完了前に `mise run check` を実行する。Linux のラボ生成に関わる変更では `mise --env lab install` と `mise --env lab run clab` も実行する。
 3. 基準要件と候補要件を独立して扱う。観測不足と分離の成功を区別する。期待値を変更するときは理由を残す。計測記録を手で書き換えない。配備や特権を伴う計測は隔離環境で明示的な依頼がある場合に限る。
 4. 公開リポジトリに認証情報・個人情報・非公開のリンクや構成を含めない。GitHub Pages に配信するのは `docs/` の説明用ファイルだけ。実測の生データやプログラム本体をサイトに含めない。CLI の変更には README と公開手順の更新を含める。
+
+## Rust の L2 解析
+
+- [IR の設計](IR.md) に従い、入力構文の解決はコンパイラに集約する。転送解析は解決済みの `Topology` を使い、要件評価では `Reachability` の返す証拠を使う。
+- `mise run rust-check` で rustfmt、Clippy、単体・結合テストを確認する。依存関係の変更時は `Cargo.lock` を含める。

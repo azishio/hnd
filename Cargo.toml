@@ -1,0 +1,17 @@
+[package]
+name = "hnd"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+description = "Compile HND network hierarchies and review L2 reachability changes"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -42,7 +42,7 @@
   <p>Linux または macOS で、Git と <a href="https://mise.jdx.dev/getting-started.html">mise</a> を用意します。初回はインターネット接続が必要です。以下は <strong>同じ端末の同じシェル</strong> で、上から順に実行してください。すでに手元にリポジトリがある場合は、その直下に移動して最初のブロックを飛ばします。</p>
   <pre class="shell"><code>git clone https://github.com/azishio/hnd.git
 cd hnd</code></pre>
-  <p><a href="https://github.com/azishio/hnd/blob/main/mise.toml">mise.toml</a> の内容を確認してから信頼を設定します。<code>mise install</code> が Python、CUE、uv を導入します。<code>setup</code> は Python の依存関係を <code>.venv</code> にそろえ、このリポジトリのコミットメッセージ検査を有効にします。</p>
+  <p><a href="https://github.com/azishio/hnd/blob/main/mise.toml">mise.toml</a> の内容を確認してから信頼を設定します。<code>mise install</code> が Rust、Python、CUE、uv を導入します。Rust のビルドにはシステムのリンカーも必要です。<code>setup</code> は Python の依存関係を <code>.venv</code> にそろえ、このリポジトリのコミットメッセージ検査を有効にします。</p>
   <pre class="shell"><code>mise trust
 mise install
 mise run setup
@@ -162,7 +162,7 @@ done</code></pre>
     <dt><code>unknown</code> が残る</dt>
     <dd><code>error</code> があれば入力や証拠の不整合を解消します。それ以外は <code>directions</code> の各方向で <code>before.reason</code> と <code>after.reason</code> を確認します。<code>no-echo-at-ingress</code> は対象の ICMP 要求を入力側で観測できなかったことを示します。</dd>
   </dl>
-  <p>実装を追うには <a href="https://github.com/azishio/hnd/blob/main/hnd/__main__.py">CLI の入口</a>から <a href="https://github.com/azishio/hnd/blob/main/lab/compare.py">方向ごとの比較処理</a>へ進みます。<a href="https://github.com/azishio/hnd/blob/main/tests/test_cli.py">コマンドのテスト</a>には、設計と観測記録の取り違えを検出する例もあります。</p>
+  <p>2 拠点をまたぐ変更は <a href="reference.html#impact">Rust の impact</a> で試せます。この 3 端末ラボで使った Python 版の実装を追うには <a href="https://github.com/azishio/hnd/blob/main/hnd/__main__.py">CLI の入口</a>から <a href="https://github.com/azishio/hnd/blob/main/lab/compare.py">方向ごとの比較処理</a>へ進みます。<a href="https://github.com/azishio/hnd/blob/main/tests/test_cli.py">コマンドのテスト</a>には、設計と観測記録の取り違えを検出する例もあります。</p>
 </section>
 
     <a class="next" href="architecture.html">次は、設計の読み方と判定の仕組みへ →</a>

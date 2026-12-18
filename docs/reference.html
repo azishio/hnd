@@ -21,6 +21,7 @@
   <nav class="toc" aria-label="コマンドの目次">
     <strong>CLI 早見表</strong>
     <a href="#choose">目的から選ぶ</a>
+    <a href="#impact">compile と impact</a>
     <a href="#compare">compare　変更の検査</a>
     <a href="#policy">要件を 1 つ追加する</a>
     <a href="#validate">validate　型の検査</a>
@@ -31,13 +32,15 @@
   </nav>
   <article class="prose">
     <div class="hero"><p class="kicker">CLI reference</p><h1>目的からコマンドを選ぶ</h1>
-      <p>ここで紹介する 4 つのコマンドは個別に使えます。変更前後の比較だけが目的なら、<a href="guide.html#setup">準備</a>を済ませて <a href="#compare">compare</a> から始めてください。すべてリポジトリ直下で実行します。</p>
+      <p><a href="guide.html#setup">準備</a>を済ませたら、拠点をまたぐ通信の予測は <a href="#impact">impact</a>、3 端末ラボの実測記録の再生は <a href="#compare">compare</a> を使います。すべてリポジトリ直下で実行します。</p>
     </div>
     <section id="choose"><h2>どのファイルを用意するか</h2>
       <table>
         <thead><tr><th>目的</th><th>コマンド</th><th>入力</th></tr></thead>
         <tbody>
-          <tr><th>通信への影響を予測する</th><td><a href="#compare">compare</a></td><td>ラボ CUE 2 版と要件 JSON、固定ハッシュ</td></tr>
+          <tr><th>階層を共通 IR に展開する</th><td><a href="#impact">compile</a></td><td>階層またはラボの CUE 1 版</td></tr>
+          <tr><th>複数のスイッチを通る経路を調べる</th><td><a href="#impact">impact</a></td><td>CUE 2 版、要件 JSON、固定ハッシュ</td></tr>
+          <tr><th>ラボの通信を予測する</th><td><a href="#compare">compare</a></td><td>ラボ CUE 2 版と要件 JSON、固定ハッシュ</td></tr>
           <tr><th>実測結果を検査する</th><td><a href="guide.html#replay">compare</a></td><td>上記と一致する観測 JSON 2 件を追加</td></tr>
           <tr><th>設計レコードの漏れを探す</th><td><a href="#validate">validate</a></td><td>正規化した JSON 単体または配列</td></tr>
           <tr><th>公開した端点の実体を調べる</th><td><a href="#expand">expand</a></td><td>階層 CUE 1 版</td></tr>
@@ -47,6 +50,19 @@
       <p>引数を確認するときは、コマンド名の後ろに <code>--help</code> を付けます。</p>
       <pre class="shell"><code>mise run hnd -- --help
 mise run hnd -- compare --help</code></pre>
+    </section>
+
+    <section id="impact"><h2><code>compile</code> と <code>impact</code> で拠点間の変更を検査する</h2>
+      <p>Rust 版では <a href="architecture.html#ir">東京と大阪の例</a>を使います。最初に <code>compile</code> で変更前のポートやリンク、公開名の対応を表示します。初回は Cargo が依存関係を取得し、実行ファイルをビルドします。</p>
+      <pre class="shell"><code>mise run hnd -- compile examples/branches/before.cue</code></pre>
+      <p><code>topology.links</code> で <code>/:fabric:link:wan</code> を探します。<code>via</code> は各拠点の公開名、<code>from</code> と <code>to</code> は展開先のポートです。</p>
+      <p>次に両版を比較します。<code>impact</code> が内部で両方の CUE を展開するので、先ほどの JSON を保存する手順は不要です。下の固定値は <a href="https://github.com/azishio/hnd/blob/main/examples/branches/checks.json">2 拠点の基準要件</a>専用です。</p>
+      <pre class="shell"><code>mise run hnd -- impact examples/branches/before.cue examples/branches/after.cue \
+  --baseline examples/branches/checks.json \
+  --pin ac6ea1c294249b626fce24cb7683bb7cb2a02dd78f2f703374f0ed6635ca30c8</code></pre>
+      <p><strong>期待する終了値は 1 です。</strong> <code>portChanges</code> は 2 件、<code>communication.added</code> は 10、<code>communication.newViolations</code> は 4 です。<code>communication.directions</code> で東京の visitor から大阪の pc への行を探すと、<code>after.path</code> に 3 本のリンクが並びます。</p>
+      <aside><strong>どの判定を見るか</strong><code>after.decision</code> は変更後の公開契約の判定、<code>communication.decision</code> は通信の判定です。今回は契約が成立しても分離に違反するため、最上位の <code>decision</code> は fail です。変更前後の順を逆にすると修正を確認でき、終了値は 0 になります。</aside>
+      <p>階層を含む L2 設計の両版を合わせて 2〜256 端末に対応します。異なる拠点で同じ端末名を使う場合は <code>/tokyo/rack:lan:pc</code> のように要件に完全な ID を書きます。<code>--candidate</code> で別の要件を併記できます。<a href="https://github.com/azishio/hnd/blob/main/IR.md">対応範囲と制約 →</a></p>
     </section>
 
     <section id="compare"><h2><code>compare</code> 変更による影響を調べる</h2>
@@ -142,11 +158,11 @@ mise --env lab exec -- containerlab validate -t "$labdir/after/lab.clab.yml"</co
         <tbody><tr><th>0</th><td>正常、または警告だけ</td><td>条件の漏れや <code>findings</code> に残る警告を確認します。</td></tr>
         <tr><th>1</th><td>確認済みの違反</td><td>反映を保留し、該当するポートやサービス対応を修正します。</td></tr>
         <tr><th>2</th><td>未判定・入力エラー</td><td>引数や記録を確認し、足りない観測を取得します。</td></tr></tbody></table>
-      <p><code>mise run test</code> の成功は、想定した違反や未判定を含むテスト結果が正しかったという意味です。自分の変更案を CI で判定する場合は、別の工程で <code>compare</code> を実行し、終了値と出力 JSON を保存してください。</p>
+      <p><code>mise run test</code> の成功は、想定した違反や未判定を含むテスト結果が正しかったという意味です。自分の変更案を CI で判定する場合は、別の工程で <code>impact</code> または <code>compare</code> を実行し、終了値と出力 JSON を保存してください。</p>
       <p>比較器、基準要件、承認済みのハッシュは候補側で変更できない場所から渡します。このページのハッシュは付属例の確認用です。<a href="guide.html#troubleshoot">よくあるエラーと対処 →</a></p>
     </section>
     <section id="limits"><h2>自分の設計に応用できる範囲</h2>
-      <p>最初は同梱のファイルをコピーし、ポートの <code>access</code>、要件の <code>requests</code> を 1 つずつ変更してみてください。<code>lab</code> の例は 3 台の端末、1 台のブリッジ、2 つの VLAN、固定した名前と IPv4 サブネットを使います。端末の追加や任意のルーター構成は扱えません。</p>
+      <p>最初は同梱のファイルをコピーし、ポートの <code>access</code>、要件の <code>requests</code> を 1 つずつ変更してみてください。<code>lab</code> の例は 3 台の端末、1 台のブリッジ、2 つの VLAN、固定した名前と IPv4 サブネットを使います。端末追加や複数スイッチの静的解析には <code>impact</code> を使います。ルーターの経路解析は対象外です。</p>
       <p><code>hierarchy</code> の例は階層間の公開契約を検査する独立した入力です。<code>expand</code> の出力を直接 <code>build</code> に渡すことはできません。いずれも <code>topology</code> に JSON の具体値を書いた CUE に対応し、import や一般の CUE 式を解釈する機能はありません。</p>
       <dl>
         <dt>ポートと端点</dt><dd>ポートは機器の接続口です。端点には実際のポートや、親から参照できる公開名を指定できます。</dd>

@@ -1,0 +1,11 @@
+{
+  "version": "0.5",
+  "scenario": "steady",
+  "protocol": "icmp4",
+  "condition": "echo-request",
+  "requests": [
+    {"id": "employees", "from": "/tokyo/rack:lan:pc", "to": "/osaka/rack:lan:pc", "direction": "both", "expect": "allow"},
+    {"id": "tokyo-guest", "from": "/tokyo/rack:lan:visitor", "to": "/osaka/rack:lan:pc", "direction": "both", "expect": "deny"},
+    {"id": "osaka-guest", "from": "/osaka/rack:lan:visitor", "to": "/tokyo/rack:lan:pc", "direction": "both", "expect": "deny"}
+  ]
+}
