@@ -38,7 +38,7 @@
       <figure class="flow grid-bg">
         <div class="inputs"><div><strong>現行の設計</strong><code>before.cue</code></div><div><strong>変更案</strong><code>after.cue</code></div></div>
         <span aria-hidden="true">↓</span>
-        <div class="core"><strong>それぞれの設計で端末とポートを対応付ける</strong><span>impact は共通 IR で経路を予測。ラボの実測記録は compare で再生</span></div>
+        <div class="core"><strong>それぞれの設計で端末とポートを対応付ける</strong><span>Rust で階層を共通 IR に展開。配線と VLAN を解決</span></div>
         <span aria-hidden="true">↓</span>
         <div class="core"><strong>同じ基準要件と照合する</strong><code>checks.json + SHA-256</code></div>
         <span aria-hidden="true">↓</span>
@@ -78,6 +78,9 @@
         <div><b>要件外の変化</b><code>6 方向</code><span>要件の追加を検討</span></div>
       </div>
       <p>要件外の 6 方向は、同じ拠点内の社員と来客の間が計 4 方向、拠点をまたぐ来客同士が 2 方向です。<a href="reference.html#impact">この判定を手元で再現する →</a></p>
+      <h3>予測と実測で同じ要件を使える理由</h3>
+      <p>Rust の <code>Topology</code> が解決済みの機器・ポート・配線を保持します。<code>expand</code> はそこから公開契約を取り出し、<code>build</code> は 3 端末ラボの接続を構成ファイルに変換します。</p>
+      <p>要件を評価する処理は <code>Reachability</code> というトレイトを通して、送信元から各宛先への転送結果を受け取ります。静的予測では <code>StaticL2</code> が経路を探索し、ラボの記録を再生するときは <code>Measured</code> が検証済みの観測値を返します。どちらも、根拠が足りない方向は <code>unknown</code> のまま扱います。</p>
       <p class="fine"><a href="https://github.com/azishio/hnd/blob/main/IR.md">IR の設計と Rust の型</a> · 本例はフレームの L2 転送予測です。ルーターや ACL、実機での疎通は対象外です。</p>
     </section>
     <section id="model"><h2>1 台の端末から設定をたどる</h2>

@@ -1,0 +1,25 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+hnd = { path = ".." }
+html-escape = "0.2"
+jsonschema.workspace = true
+percent-encoding = "2"
+regex = "1"
+scraper = "0.24"
+serde_json.workspace = true
+sha2.workspace = true
+url = "2"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

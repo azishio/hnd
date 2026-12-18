@@ -1,6 +1,6 @@
 # Linux bridge の方向別測定
 
-このディレクトリには、配布した初期化スクリプトを Linux ネットワーク名前空間で実行した記録と、同じ条件で再測定する `collect.py` を収めています。判定対象は **指定した ICMPv4 Echo Request が宛先スイッチポートから送出されたか** です。相手の OS への到達やすべての通信方式については判定しません。
+ここには、配布した初期化スクリプトを Linux ネットワーク名前空間で実行したときの記録を収めています。Rust の `hnd compare --reports` で、機器に接続せずに再検証できます。判定対象は **指定した ICMPv4 Echo Request が宛先スイッチポートから送出されたか** です。相手の OS への到達やすべての通信方式については判定しません。
 
 ## 測定結果
 
@@ -12,7 +12,7 @@
 | h1 ↔ h3 | 両方向なし | 両方向あり | 分離の新規違反が2方向 |
 | h2 ↔ h3 | 両方向なし | 両方向あり | 要件にない到達性の増加が2方向 |
 
-上表は `static/` の実測値です。ここでの static は、各端末に相手の IP と MAC の対応を静的に登録することを指します。設計だけを調べる `compare.py --static` の結果とは区別します。
+上表は `static/` の実測値です。ここでの static は、各端末に相手の IP と MAC の対応を静的に登録することを指します。設計だけを調べる `hnd compare --static` の結果とは区別します。
 
 `dynamic/` は通常の ARP に任せた対照実験です。変更前の h3 関連4方向では、各方向でスイッチへの入力が3件増えましたが、対象の ARP 要求が3件、ICMP 要求が0件でした。ICMP の送出は未判定です。変更後は h1 ↔ h3 の両方向で要求を観測して分離違反を確認できますが、比較元が未判定のため新規違反とは数えません。
 
@@ -22,26 +22,24 @@
 
 ```sh
 pin=8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269
-python3 -B lab/compare.py --pin "$pin" --reports measurement/static/before.json measurement/static/after.json
-python3 -B lab/compare.py --pin "$pin" --reports measurement/dynamic/before.json measurement/dynamic/after.json
+mise run hnd -- compare lab/before.cue lab/after.cue \
+  --baseline lab/checks.json --pin "$pin" --candidate lab/candidate.json \
+  --reports measurement/static/before.json measurement/static/after.json
+mise run hnd -- compare lab/before.cue lab/after.cue \
+  --baseline lab/checks.json --pin "$pin" --candidate lab/candidate.json \
+  --reports measurement/dynamic/before.json measurement/dynamic/after.json
 ```
 
 両コマンドとも変更後の違反により終了値は 1 です。自動実行では1件目の結果を記録してから2件目へ進んでください。
 
-## 再測定
+## 取得時の条件と照合範囲
 
-外部 NIC のない使い捨ての Linux VM で、管理者として実行します。Python 3.12 以上、iproute2 の ip と bridge、iputils の ping（`-e` 対応）、sh、mount、rm、touch が必要です。カーネル側では名前空間、veth、ブリッジの VLAN filtering、AF_PACKET を有効にしてください。VM にすでに配布物を置いた状態で、ルートディレクトリから実行します。
+現行の CLI は保存した証拠の検証と比較を行います。管理者権限で新たにパケットを収集する機能は含みません。収集時の処理と手順は [当時の実装](https://github.com/azishio/hnd/tree/00600198255a8b33ebfb8ba981e28281415eaeec/measurement) で確認できます。
 
-```sh
-python3 -B measurement/collect.py --isolated-vm --output new-measurement
-```
-
-出力先には存在しないディレクトリ名を指定します。比較時は上記コマンドの `measurement/` を `new-measurement/` に置き換えます。収集の終了値 0 は測定完了を表し、要件の判定は比較器が行います。
-
-- 実行元に lo 以外のインターフェースがあると停止します。配布例専用に両版の設計ハッシュ、配線、IP、初期化スクリプトのハッシュを照合します。
-- 版と近隣登録方式の組ごとに新しい4名前空間と3対の veth を作成します。初期化には `lab/out/<版>/init/` を使用します。各ノードの完了マーカーは専用の一時ディレクトリに置きます。終了処理は今回作成した名前空間を対象にします。
-- 1回の測定で方向を順に切り替え、ICMP ID とシーケンス番号、送信元と宛先アドレスで要求を照合します。監視するのは leaf の3ポートです。入力と宛先ポートへの送出を個別に記録し、ping の応答は往復の参考値として保存します。
-- 途中で失敗した場合は生成途中の記録を比較に使わず、原因を確認した後、新しい VM と新しい出力先でやり直してください。
+- 設計と近隣登録方式の組ごとに、新規の 4 名前空間と 3 対の veth を用意し、`lab/out/<版>/init/` のスクリプトで初期化しました。
+- leaf の 3 ポートで送受信アドレス、ICMP ID、シーケンス番号を照合し、送信元側への入力と宛先側への送出を別々に記録しました。ping の応答は往復の参考値です。
+- 再生時は設計・基準・収集器・初期化スクリプトのハッシュと環境、前後の VLAN 表、近隣情報、フレーム要約、カウンターなどを検証します。記録の矛盾や欠落で比較できない場合は終了値 2 です。
+- h1 ↔ h2 を正常系の対照とします。両方向の対照が正常で VLAN が異なる場合に限り、対象要求の入力 1・送出 0 をこの試行での非送出と扱います。
 
 ## 証拠の読み方と範囲
 

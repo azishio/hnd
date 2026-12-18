@@ -19,6 +19,8 @@ pub trait Reachability {
 pub enum Evidence {
     Path(Vec<String>),
     NoPath,
+    /// ICMP Echo Request observed at ingress, with or without egress.
+    Observed(bool),
     HiddenEndpoint,
     MissingHost,
     MissingEvidence,
@@ -28,6 +30,7 @@ impl Evidence {
     pub fn delivered(&self) -> Option<bool> {
         match self {
             Self::Path(_) => Some(true),
+            Self::Observed(delivered) => Some(*delivered),
             Self::NoPath => Some(false),
             Self::HiddenEndpoint | Self::MissingHost | Self::MissingEvidence => None,
         }
@@ -48,6 +51,7 @@ impl Serialize for Evidence {
         let reason = match self {
             Self::Path(_) => "l2-path",
             Self::NoPath => "no-l2-path",
+            Self::Observed(_) => "echo-request",
             Self::HiddenEndpoint => "hidden-endpoint",
             Self::MissingHost => "missing-host",
             Self::MissingEvidence => "missing-evidence",

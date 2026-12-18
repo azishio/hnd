@@ -1,16 +1,10 @@
 [tools]
 rust = { version = "1.93.1", components = "clippy,rustfmt" }
-python = "3.12.14"
 cue = "0.18.1"
-uv = "0.13.17"
-
-[env]
-UV_PYTHON_DOWNLOADS = "never"
-PYTHONDONTWRITEBYTECODE = "1"
 
 [tasks.deps]
-description = "固定した Python 依存関係を .venv に同期する"
-run = "uv sync --locked"
+description = "Cargo.lock で固定した依存関係を取得する"
+run = "cargo fetch --locked"
 
 [tasks.hooks]
 description = "このチェックアウトでコミットメッセージの検査を有効にする"
@@ -22,49 +16,37 @@ depends = ["deps", "hooks"]
 
 [tasks.hnd]
 description = "HND の検証・展開・生成・比較を実行する"
-# Keep the original v0.5 tools available for the measured lab and JSON schema.
-run = '''
-#!/bin/sh
-case "$1" in
-  validate|expand|build|compare) exec uv run --locked python -m hnd "$@" ;;
-  --help|-h|"") cargo run --quiet --locked -- --help || exit $?
-    printf '\nOther commands via mise run hnd -- (v0.5): validate, expand, build, compare\n' ;;
-  *) exec cargo run --quiet --locked -- "$@" ;;
-esac
-'''
+run = "cargo run --quiet --locked --bin hnd --"
 
 [tasks.rust-check]
 description = "Rust の整形・静的検査・IR と CLI のテストを実行する"
 run = [
   "cargo fmt --all -- --check",
-  "cargo clippy --locked --all-targets -- -D warnings",
-  "cargo test --locked",
+  "cargo clippy --workspace --locked --all-targets -- -D warnings",
+  "cargo test --workspace --locked",
 ]
 
 [tasks.test]
 depends = ["rust-check"]
 description = "検算と回帰テストを実行する"
-run = [
-  "cue version",
-  "uv run --locked python run.py",
-  "uv run --locked python -m unittest discover -s tests -v",
-]
+run = "cue version"
 
 [tasks.commits]
 description = "現在のブランチの全コミットを検査する"
-run = "python scripts/check_commits.py --range HEAD"
+run = "cargo run --quiet --locked -p xtask -- commits --range HEAD"
 
 [tasks.docs]
-description = "GitHub Pages の公開ファイル、リンク、配信 URL の版を検査する"
-run = ["python scripts/check_docs.py", "python scripts/demo_data.py"]
+description = "GitHub Pages の公開ファイル、リンク、デモと配信 URL の版を検査する"
+run = "cargo run --quiet --locked -p xtask -- docs"
 
 [tasks.docs-update]
 description = "デモの比較結果を再生成し、CSS・JS・画像の配信 URL を更新する"
-run = ["python scripts/demo_data.py --write", "python scripts/check_docs.py --write"]
+run = "cargo run --quiet --locked -p xtask -- docs --write"
 
 [tasks.serve]
 description = "ドキュメントをローカルで確認する"
-run = "python -m http.server 3000 --bind 127.0.0.1 --directory docs"
+tools = { miniserve = "0.35.0" }
+run = "miniserve --interfaces 127.0.0.1 --port 3000 --index index.html docs"
 
 [tasks.check]
 description = "コード、ドキュメント、コミット履歴を検査する"

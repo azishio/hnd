@@ -87,28 +87,25 @@ mise run hnd -- compare --help</code></pre>
       <p>h2 が来客から見えてはいけない社内端末だと分かったら、基準をその場で緩めたり書き換えたりせず、要件の候補ファイルを作ります。<code>direction</code> は <code>both</code> が双方向、<code>forward</code> が送信元から宛先への一方向です。</p>
       <pre class="shell"><code>mkdir -p build
 policy=$(mktemp -d build/policy.XXXXXX)
-mise exec -- python - "$policy/extra.json" &lt;&lt;'PY'
-import json, sys
-from pathlib import Path
-rules = json.loads(Path("lab/checks.json").read_text())
-rules["requests"].append({
-    "id": "isolate-h2", "from": "h2", "to": "h3",
-    "direction": "both", "expect": "deny"
-})
-Path(sys.argv[1]).write_text(json.dumps(rules, indent=2) + "\n")
-PY
+cat &gt; "${policy:?}/extra.json" &lt;&lt;'JSON'
+{
+  "version": "0.5", "scenario": "steady",
+  "protocol": "icmp4", "condition": "echo-request",
+  "requests": [
+    {"id":"staff", "from":"h1", "to":"h2", "expect":"allow", "direction":"both"},
+    {"id":"isolation", "from":"h1", "to":"h3", "expect":"deny", "direction":"both"},
+    {"id":"isolate-h2", "from":"h2", "to":"h3", "expect":"deny", "direction":"both"}
+  ]
+}
+JSON
 rc=0
 mise run hnd -- compare lab/before.cue lab/after.cue --static \
   --baseline lab/checks.json --candidate "${policy:?}/extra.json" \
   --pin 8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269 \
   &gt; "$policy/check.json" || rc=$?
 printf '終了値 %s\n' "$rc"
-mise exec -- python - "$policy/check.json" &lt;&lt;'PY'
-import json, sys
-from pathlib import Path
-r = json.loads(Path(sys.argv[1]).read_text())
-print("基準", r["newViolations"], "候補", r["candidate"]["newViolations"])
-PY</code></pre>
+mise exec -- cue export "$policy/check.json" --out text \
+  -e '"基準 \(newViolations) 候補 \(candidate.newViolations)"'</code></pre>
       <pre class="sample"><code>終了値 1
 基準 2 候補 4</code></pre>
       <p>従来は対象外だった h2 ↔ h3 も候補では新規違反です。通信そのものは同じ 4 方向で増え、要件を増やしたことで検出できる違反が 2 方向増えました。どの組も同じ方向に複数の要件を重ねると入力エラーになります。</p>

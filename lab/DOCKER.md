@@ -1,75 +1,32 @@
-# containerlab で実測する場合
+# containerlab 構成の検証
 
-このオプションでは `verify.py` が各版の観測値を保存し、`compare.py` が両版に同じ要件を適用する。オフラインの再生には Docker も管理者権限も不要。
+Rust の `hnd build` は Linux ブリッジと 3 端末の構成を生成します。配備、パケットの収集、ラボの破棄は行いません。保存済みの [実測記録の再生](../measurement/README.md) は Docker や containerlab を導入せずに実行できます。
 
-## 専用の Linux ホストを用意する
+## 生成した構成を検査する
 
-- テスト用の隔離環境だけで実行する。Docker はローカルの `/var/run/docker.sock`、containerlab は v0.83.0 を使用する。両方が同じローカルデーモンを参照することを確認する。Linux bridge の VLAN filtering、veth、コンテナ内でのネットワーク設定とパケット採取が必要。
-- `lab/` で次を順に実行し、各コマンドの成否を確認する。`hnd05-before`、`hnd05-after`、対象コンテナ、イメージタグ、同名の出力ファイルが既に存在する場合は中止する。ラボの再利用や一括削除は行わない。
-- イメージ作成時は Debian とパッケージ配布元へのアクセスが必要。ビルドごとの厳密な再現にはベースイメージとパッケージの版を固定する。比較する2版には同じビルドのイメージを使う。
+Linux 上で [準備](../README.md) を済ませ、リポジトリ直下で実行します。出力先は既存のディレクトリと重ならないようにします。
 
 ```sh
-containerlab version
-docker version
-containerlab inspect --all
-docker ps -a --filter name=clab-hnd05-
-docker image ls hnd-lab:0.5
-python3 -B build.py
-containerlab validate -t out/before/lab.clab.yml
-containerlab validate -t out/after/lab.clab.yml
+mise --env lab install
+mise run hnd -- build lab/before.cue --case before --out build/before
+mise run hnd -- build lab/after.cue --case after --out build/after
+mise --env lab exec -- containerlab validate -t build/before/lab.clab.yml
+mise --env lab exec -- containerlab validate -t build/after/lab.clab.yml
 ```
+
+両方の出力に `nodes=4 links=3` と表示されれば、containerlab が構成を読み取れています。同梱の `lab/out/` を検査する場合は `mise --env lab run clab` だけで両版を確認できます。構成の検査だけでは実際の起動や転送は確認できません。
+
+任意で [containerlab 0.83.0 の公式 JSON Schema](https://github.com/srl-labs/containerlab/blob/v0.83.0/schemas/clab.schema.json) を保存すると、同梱の両版をオフラインで照合できます。スキーマの SHA-256 を先に確認し、必須の `name` を取り除いた対照例が不合格になることも確認します。
 
 ```sh
-docker build -t hnd-lab:0.5 - < Dockerfile
-docker image inspect hnd-lab:0.5 --format '{{.Id}}'
-RUN_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')
-RESULTS=$(mktemp -d)
-printf '%s\n' "$RUN_ID" "$RESULTS"
+mise --env lab run clab-schema -- /path/to/clab.schema.json
 ```
 
-## 変更前と変更後を個別に配備する
+## ファイルを読む
 
-同じシェルで実施する。まず変更前の配備成功を確認する。生成された4ノードと3本の配線が対象であることを確認する。
+- `lab.clab.yml` は管理ネットワークを無効にし、各ノードに対応する `init/*.sh` を読み取り専用でマウントします。イメージは `hnd-lab:0.5` で、自動取得を無効にしています。
+- [Dockerfile](Dockerfile) は Debian ベースのノードに `ip`、`bridge`、`ping` を用意するためのものです。Docker イメージのビルドと実配備は未検証です。
+- `init/leaf.sh` は VLAN filtering を有効にし、各アクセスポートに PVID とタグなし送出を設定します。変更前後で `eth3` の VID が 20 から 10 に変わります。
+- `mapping.json` にはホストとポートの対応、アドレス、VID、設計ハッシュが入ります。`coverage.json` の `runtime` は `not_run_by_build` です。
 
-```sh
-containerlab deploy -t out/before/lab.clab.yml
-containerlab inspect -t out/before/lab.clab.yml
-python3 -B verify.py before --mode static --run-id "$RUN_ID" > "$RESULTS/before.json"
-cat "$RESULTS/before.json"
-```
-
-自分の試験で作成した対象と確認できたラボのみ、結果を保存した後で破棄する。途中で失敗した場合もエラー記録を残し、そのラボの後片付けを行う。対象を確認できないときは破棄しない。
-
-```sh
-containerlab destroy -t out/before/lab.clab.yml
-```
-
-変更後を独立に配備し、同様に測定・保存する。
-
-```sh
-containerlab deploy -t out/after/lab.clab.yml
-containerlab inspect -t out/after/lab.clab.yml
-python3 -B verify.py after --mode static --run-id "$RUN_ID" > "$RESULTS/after.json"
-cat "$RESULTS/after.json"
-```
-
-```sh
-containerlab destroy -t out/after/lab.clab.yml
-```
-
-`verify.py` の終了値は収集完了が 0、収集失敗が 2。変更後の違反は次の比較で判定する。下記のハッシュは配布例専用。運用では承認時に変更候補の外へ保管した SHA-256 を用いる。
-
-```sh
-python3 -B compare.py --reports "$RESULTS/before.json" "$RESULTS/after.json" \
-  --pin 8a66352700b77dd667c31e062eb8d2a44e6c86101c37f6700f70e35a2d6d9269
-```
-
-静的近隣の例では新規違反 2 方向、要件外の追加 2 方向、終了値 1 を期待する。
-
-## 観測の範囲
-
-- `static` は各端末にほかの2端末の近隣情報を一時登録し、測定後に自分で追加した項目を削除する。途中で失敗した場合は再利用を避ける。`dynamic` は空の近隣表から ARP 解決を試みる。別の試行 ID と新規の配備を使い、前後で同じモードを指定する。
-- 配備の照合には名前、ラベル、イメージ ID、実行状態、管理ネットワークの無効化、読み取り専用 bind の実パスを使う。これらの一致だけで所有権は保証できない。専用の実行環境を使う。
-- 各方向で1回だけ ping を送る。`capture_echo.py` は leaf 内で対象 IPv4 の送受信アドレス、Echo Request の識別子とシーケンス番号を照合し、送信元側の入力と宛先側の送出を集計する。パケット内容の保存は行わない。採取損失やコマンド失敗は未判定にする。
-- 受信増分があっても ARP のみなら Echo Request の未到達は立証できない。往復応答と宛先ポートへの送出を別々に保存する。パケット1個の結果を全プロトコルや全時間帯に一般化しない。
-- 配布時に Linux 名前空間で測定本体を試験し、Docker の照合と異常系をモックで検査した。Docker でのイメージ作成、containerlab からの実配備・破棄は未確認。
+以前の特権付き収集処理は現行版に含めていません。記録形式を調べる際は [当時の実装](https://github.com/azishio/hnd/tree/00600198255a8b33ebfb8ba981e28281415eaeec/lab) を参照してください。同梱の測定値は Linux ネットワーク名前空間で取得したものです。

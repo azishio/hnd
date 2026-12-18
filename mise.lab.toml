@@ -8,3 +8,7 @@ run = [
   "containerlab validate -t lab/out/before/lab.clab.yml",
   "containerlab validate -t lab/out/after/lab.clab.yml",
 ]
+
+[tasks.clab-schema]
+description = "手元の containerlab 0.83.0 公式 JSON Schema で両版を照合する"
+run = "cargo run --quiet --locked -p xtask -- clab-schema"

@@ -13,6 +13,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
 /// The bytes used to compute the digest are also the ones we parse.
+#[derive(Clone)]
 pub struct Document {
     bytes: Vec<u8>,
 }
@@ -38,7 +39,7 @@ impl Document {
     }
 
     pub fn approved(&self, pin: &str) -> Result<Value> {
-        ensure!(pin == self.sha256(), "baseline SHA-256 mismatch");
+        ensure!(pin == self.sha256(), "baseline digest mismatch (SHA-256)");
         self.json()
     }
 
@@ -140,7 +141,12 @@ impl<'de> Visitor<'de> for UniqueVisitor {
     fn visit_unit<E>(self) -> Result<Value, E> {
         Ok(Value::Null)
     }
-    // This L2 profile has no floating-point fields.
+    // The model validator accepts fractional thresholds, e.g. packet loss.
+    fn visit_f64<E: de::Error>(self, n: f64) -> Result<Value, E> {
+        serde_json::Number::from_f64(n)
+            .map(Value::Number)
+            .ok_or_else(|| E::custom("non-finite JSON number"))
+    }
 }
 
 #[cfg(test)]

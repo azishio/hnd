@@ -14,15 +14,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check Conventional Commits
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: python3 scripts/check_commits.py --range "$HEAD_SHA"
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: "2026.12.10"
           mise_env: lab
       - run: mise run deps
+      - name: Check Conventional Commits
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: mise exec -- cargo run --quiet --locked -p xtask -- commits --range "$HEAD_SHA"
       - run: mise run test
       - run: mise run clab
       - run: mise run docs

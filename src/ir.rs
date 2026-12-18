@@ -83,6 +83,11 @@ pub struct Link {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Binding {
+    /// Declarations retained alongside resolved paths for the v0.5 record view.
+    pub network: String,
+    pub endpoint: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub vlans: BTreeMap<String, String>,
     pub trace: Vec<String>,
     pub aliases: BTreeMap<String, String>,
     pub promised: BTreeMap<String, Vid>,

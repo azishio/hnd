@@ -1,9 +1,17 @@
 # HND v0.5 正規化レコードと受け入れ例
 
-リポジトリ直下で [開発環境の準備](../README.md) を済ませ、mise で固定した Python と jsonschemaを使い、次のコマンドを実行する。配備やネットワーク接続は不要。期待結果との不一致は終了値が非ゼロになる。
+[開発環境の準備](../README.md) を済ませ、リポジトリ直下から Rust 版 CLI で例を検証する。
 
 ```sh
-mise exec -- uv run --locked python -B model/check.py
+mise run hnd -- validate model/examples.json
+```
+
+`validate` は単一の JSON レコードまたは空でない配列を受け取り、正常なら `"valid": true` と件数（この例では 45 件）を返す。各レコードの構造、配列内の ID、公開契約の保証タグ、レコード間の `(scope, kind, id)` の重複を調べる。例えば `responsibility` の `spec.network` を削除すると、レコードの位置と不足しているキーがエラーに表示される。
+
+固定要件や複数の要素にまたがる関係も含めて検算する場合は、[Rust の受け入れテスト](../tests/model.rs) を実行する。機器への配備は不要。期待結果と異なる場合は終了値が非ゼロになる。
+
+```sh
+mise exec -- cargo test --locked --test model
 ```
 
 ## 何を検査するか
@@ -22,10 +30,10 @@ cases.json は kind ごとに検査する spec 直下の欄、演算、基準、
 
 例として cable の MTU には 9000 以上を求める。9100 は合格、9200 への変更も合格、1500 は違反、値がなければ未判定。いずれも型検査を通る。対向ポートの上限や実効 MTU はこの 4 例の判定対象外となる。
 
-coverage.md は検算時に入力と照合する。検算データを変更した場合は model ディレクトリで再生成できる。
+coverage.md は検算時に入力と照合する。検算データを変更した場合はリポジトリ直下で次のコマンドを実行し、再生成された表の差分を確認する。
 
 ```sh
-mise exec -- uv run --locked python -B -c 'import check; (check.ROOT / "coverage.md").write_text(check.coverage_table(), encoding="utf-8")'
+HND_UPDATE_COVERAGE=1 mise exec -- cargo test --locked --test model coverage_table
 ```
 
 ## 正規化と関係の評価規則

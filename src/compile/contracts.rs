@@ -29,6 +29,9 @@ impl Compiler {
             "expected one guaranteed service per tag"
         );
         let mut binding = Binding {
+            network: input.network.clone(),
+            endpoint: input.endpoint.clone(),
+            vlans: Names::new(),
             trace: vec![subject.to_owned()],
             aliases: Names::new(),
             promised,
@@ -76,6 +79,7 @@ impl Compiler {
                     bail!("expected a local VLAN for {name}");
                 };
                 let vid = lookup(&network.vlans, vlan)?.vid;
+                binding.vlans.insert(name.clone(), vlan.clone());
                 actual.insert(name.clone(), tags.get(&vid).copied());
             }
             binding.actual = Some(actual);
